@@ -1,10 +1,17 @@
 import { useState, useEffect, useRef } from "react";
 import heroImage from "./src/assets/printlab-hero.png";
 import categoryImage from "./src/assets/category-showcase.png";
+import kitchenImg from "./src/assets/kitchen-organizer.png";
+import bathroomImg from "./src/assets/bathroom-accessory.png";
+import homeImg from "./src/assets/home-organization.png";
+import mountsImg from "./src/assets/mounts-stands.png";
+import gridfinityImg from "./src/assets/gridfinity-storage.png";
+import replacementImg from "./src/assets/replacement-parts.png";
+import bundleImg from "./src/assets/bundle-packs.png";
 
 const WA = "919766966511";
 const ADMIN_PASS = "printlab2024";
-const CATS = ["AI Photo Figures","Anime & Manga","Pet Statues","Meme Figures","Cricket / Sports","Festival & Religious","Wedding Keepsakes","Gaming Merch","Creator Props","Corporate Gifting","Home Décor","Education & STEM"];
+const CATS = ["AI Photo Figures","Anime & Manga","Pet Statues","Meme Figures","Cricket / Sports","Festival & Religious","Wedding Keepsakes","Gaming Merch","Creator Props","Corporate Gifting","Home Décor","Education & STEM","Kitchen Organization","Bathroom Accessories","Home Organization","Functional Items","Modular Storage","Replacement Parts"];
 
 const DEFAULT_PRODUCTS = [
   { t:1, e:"🤳", title:"AI Photo-to-Figure", desc:"Send clear photos and we help turn your look into a stylized 3D collectible.", price:"₹800–₹2,000", tag:"Trending Now" },
@@ -19,6 +26,13 @@ const DEFAULT_PRODUCTS = [
   { t:3, e:"🏢", title:"Corporate Gifting", desc:"Branded trophies, logo pieces, achievement awards for IT companies in Pune.", price:"₹500–₹10,000", tag:"B2B" },
   { t:3, e:"🍄", title:"Trending Home Décor", desc:"Mushroom lamps, geometric planters, aesthetic shelf organizers — always current.", price:"₹300–₹2,000", tag:"Home Décor" },
   { t:3, e:"🔬", title:"Education & STEM Models", desc:"Anatomy models, historical replicas, science project components for colleges.", price:"₹400–₹3,000", tag:"Education" },
+  { t:4, e:"🍳", title:"Kitchen Organizers", desc:"Modular spice racks, utensil holders, sink caddies, bag clips, and lid organizers — custom colors and sizes.", price:"₹69–₹499", tag:"Kitchen" },
+  { t:4, e:"🚿", title:"Bathroom Accessories", desc:"Draining soap dishes, toothbrush holders, razor stands, and shower caddies in moisture-resistant PETG.", price:"₹49–₹499", tag:"Bathroom" },
+  { t:4, e:"🏠", title:"Home Organization", desc:"Cable clips, drawer dividers, shelf brackets, wall hooks, remote caddies — custom-fit to your space.", price:"₹49–₹399", tag:"Home" },
+  { t:4, e:"📱", title:"Mounts & Stands", desc:"Phone stands, laptop stands, headphone stands, speaker wall mounts — designed for your exact devices.", price:"₹79–₹499", tag:"Functional" },
+  { t:4, e:"🧩", title:"Gridfinity Modular Storage", desc:"Open-source modular storage system — custom baseplates and snap-in bins that perfectly fit YOUR drawers.", price:"₹69–₹599", tag:"Modular" },
+  { t:4, e:"🔧", title:"Replacement Parts", desc:"Broken knob, clip, handle, or bracket? Send us a photo and we'll design and print an exact replacement.", price:"₹29–₹199", tag:"Fix It" },
+  { t:4, e:"📦", title:"Bundle Packs", desc:"Kitchen Starter Kit, Bathroom Basics, Desk Setup — curated sets at bundled prices, ready to ship.", price:"₹249–₹999", tag:"Best Value" },
 ];
 
 const STEPS = [
@@ -34,16 +48,21 @@ const PRICING = [
   { label:"Wedding Keepsakes", price:"₹2,000–₹6,000", note:"Toppers & couple figures", c:"#FFB800" },
   { label:"Corporate Bulk", price:"₹400–₹1,500 /pc", note:"Min. 5 units, branded gifts", c:"#5BC4FF" },
   { label:"Large FDM Décor", price:"₹800–₹3,000", note:"Trophies, standees, props", c:"#5BC4FF" },
+  { label:"Kitchen & Bath Items", price:"₹49–₹499", note:"Organizers, holders, racks", c:"#8CFFB8" },
+  { label:"Bundle Packs", price:"₹249–₹999", note:"Curated sets, best value", c:"#8CFFB8" },
+  { label:"Replacement Parts", price:"₹29–₹199", note:"Send photo → we fix it", c:"#8CFFB8" },
 ];
 
-const TREND_STRIP = ["AI selfie figures", "Anime drops", "Pet statues", "IPL trophies", "Meme minis", "Wedding toppers", "Desk props", "Eco PLA idols"];
+const TREND_STRIP = ["AI selfie figures", "Anime drops", "Pet statues", "IPL trophies", "Meme minis", "Wedding toppers", "Desk props", "Eco PLA idols", "Kitchen organizers", "Bathroom accessories", "Gridfinity storage", "Replacement parts"];
 const TECH_SIGNALS = ["AI-assisted modeling", "CoreXY + FDM routing", "Preview before print", "Pune pickup / India shipping"];
-const PRODUCT_SIGNALS = ["AI model route", "Fine detail", "Photo reference", "Trend sprint", "Bulk ready", "PLA option", "Event-ready", "Desk setup", "Creator branding", "Corporate finish", "Functional decor", "STEM accurate"];
+const PRODUCT_SIGNALS = ["AI model route", "Fine detail", "Photo reference", "Trend sprint", "Bulk ready", "PLA option", "Event-ready", "Desk setup", "Creator branding", "Corporate finish", "Functional decor", "STEM accurate", "Custom-fit", "PETG durable", "Modular system", "Device-specific", "Open-source", "Photo-to-part", "Bundle deal"];
 const BUYER_PATHS = [
   { title:"I want a gift", desc:"Best for birthdays, couples, pets, friends, and surprise keepsakes.", picks:"AI figures, pet statues, wedding keepsakes" },
   { title:"I saw a trend", desc:"Send the reel, meme, character style, or reference. We will tell you what is printable.", picks:"Meme minis, anime-inspired figures, creator props" },
   { title:"I need bulk", desc:"For tournaments, offices, events, colleges, and creator merchandise.", picks:"Trophies, corporate gifts, standees" },
   { title:"I have a custom idea", desc:"Describe size, use case, deadline, color, and quantity. Premium work gets a custom quote.", picks:"Functional parts, decor, STEM models" },
+  { title:"I need home essentials", desc:"Kitchen organizers, bathroom accessories, storage solutions — custom-fit to your space and color preferences.", picks:"Kitchen organizers, bathroom accessories, Gridfinity storage" },
+  { title:"Something broke at home", desc:"Send a photo of the broken part — knob, clip, handle, bracket. We design and print an exact replacement.", picks:"Replacement parts, functional items" },
 ];
 const TREND_RADAR = [
   { label:"Reels to Reality", hook:"Send us a reel/reference. We shortlist what can become a print.", c:"#FF6B1A" },
@@ -55,6 +74,9 @@ const OFFER_PACKS = [
   { name:"Starter Gift", price:"From ₹799", desc:"Small custom piece for birthdays, desks, friends, or first-time orders.", best:"Fast decision" },
   { name:"Creator Kit", price:"Quote-based", desc:"Logo prop, desk object, miniature standee, or background piece for content.", best:"Content-ready" },
   { name:"Event Pack", price:"Bulk quote", desc:"Trophies, table gifts, name tags, awards, or tournament mementos.", best:"B2B friendly" },
+  { name:"Kitchen Starter Kit", price:"₹299", desc:"Sponge holder + bag clips (6) + modular spice rack — everything to start organizing your kitchen.", best:"Most Popular" },
+  { name:"Bathroom Basics", price:"₹249", desc:"Draining soap dish + toothbrush holder + razor stand in matching colors.", best:"Quick Setup" },
+  { name:"Desk Setup", price:"₹399", desc:"Phone stand + headphone stand + cable clips (8) + pen organizer for the perfect workspace.", best:"WFH Essential" },
 ];
 const SHOP_MODES = [
   { id:"all", label:"All Prints", titles:[] },
@@ -62,6 +84,8 @@ const SHOP_MODES = [
   { id:"gift", label:"Gift Ready", titles:["AI Photo-to-Figure","Custom Pet Statues","Wedding Keepsakes","Trending Home Décor"] },
   { id:"bulk", label:"Bulk / Event", titles:["Cricket Trophies","Festival & Religious Items","Corporate Gifting","Creator Props & Standees"] },
   { id:"study", label:"Home / STEM", titles:["Trending Home Décor","Education & STEM Models","Gaming Merch & Props","Festival & Religious Items"] },
+  { id:"kitchen", label:"Kitchen & Bath", titles:["Kitchen Organizers","Bathroom Accessories","Bundle Packs"] },
+  { id:"home", label:"Home Essentials", titles:["Home Organization","Mounts & Stands","Gridfinity Modular Storage","Replacement Parts"] },
 ];
 const ORDER_HINTS = ["Pick a product", "Send size + reference", "Approve preview", "Print + deliver"];
 const FAQS = [
@@ -69,12 +93,15 @@ const FAQS = [
   ["Do I approve before printing?", "Yes. For custom work, we share a preview or direction before committing printer time."],
   ["Why do custom designs cost more?", "They need modelling, cleanup, slicing, test fit, finishing, and sometimes failed-print allowance."],
   ["Can simple ideas be fast-tracked?", "Yes. Simple, small, low-risk prints can move faster. Complex pieces need proper quoting."],
+  ["Are kitchen prints food-safe?", "Our kitchen items are organizers and holders, not direct food-contact surfaces. For items near food, we use PETG with food-grade coatings."],
+  ["Can you make exact-fit items for my drawers?", "Yes! Send us measurements and photos. We design custom organizers that fit your specific drawers, shelves, and cabinets."],
+  ["Do you supply to retail stores?", "Absolutely. We offer wholesale pricing for retail partners. Contact us on WhatsApp for bulk and retail partnership pricing."],
 ];
 const DEFAULT_SETTINGS = {
   whatsapp: WA,
   heroLabel: "LIVE TREND DROP STUDIO · PUNE",
   heroTitle: "PRINT\nTHE\nTREND.",
-  heroCopy: "Custom 3D prints on demand. Anime-inspired figures, AI selfie statues, pet portraits, viral meme minis — if it's trending, we can help make it physical. Fast-track is available for simple designs.",
+  heroCopy: "Custom 3D prints on demand — from anime figures and AI selfie statues to kitchen organizers, bathroom accessories, and modular storage. Trending collectibles or everyday essentials, if you can describe it, we can print it.",
   quoteNote: "Tell us the idea, size, deadline, and reference style. Personalised designs need extra modelling and finishing time, so premium custom work is quoted separately.",
 };
 
@@ -285,6 +312,8 @@ select.plInp option{background:#1C1C1C}
   const quoteLink = `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi PrintLab Pune! I want a custom 3D print.\nName: ${quote.name || "-"}\nPhone: ${quote.phone || "-"}\nCategory: ${quote.category}\nSize: ${quote.size || "-"}\nDeadline: ${quote.deadline || "-"}\nIdea/reference: ${quote.idea || "-"}`)}`;
   const heroLines = settings.heroTitle.split("\n");
   const imgPos = (i) => `${(i % 4) * 33.333}% ${Math.floor(i / 4) * 50}%`;
+  const tier4Images = { 12: kitchenImg, 13: bathroomImg, 14: homeImg, 15: mountsImg, 16: gridfinityImg, 17: replacementImg, 18: bundleImg };
+  const getTier4Image = (index) => tier4Images[index] || "";
   const activeMode = SHOP_MODES.find(m => m.id === shopMode) || SHOP_MODES[0];
   const visibleProducts = activeMode.id === "all" ? products : products.filter(p => activeMode.titles.includes(p.title));
 
@@ -292,6 +321,7 @@ select.plInp option{background:#1C1C1C}
     1: { label:"🔥 Tier 1 — Hot Right Now", pc:"#FF6B1A", bg:"rgba(255,107,26,.1)", bd:"rgba(255,107,26,.22)" },
     2: { label:"📈 Tier 2 — Strong Demand", pc:"#FFB800", bg:"rgba(255,184,0,.1)", bd:"rgba(255,184,0,.22)" },
     3: { label:"💼 Tier 3 — B2B & Steady", pc:"#5BC4FF", bg:"rgba(91,196,255,.1)", bd:"rgba(91,196,255,.22)" },
+    4: { label:"🏡 Everyday Essentials", pc:"#8CFFB8", bg:"rgba(140,255,184,.1)", bd:"rgba(140,255,184,.22)" },
   };
 
   const ERR_IMG = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='%23141414' width='200' height='200'/%3E%3Ctext y='50%25' x='50%25' text-anchor='middle' dy='.3em' fill='%23444' font-family='sans-serif' font-size='12'%3ENo image%3C/text%3E%3C/svg%3E`;
@@ -336,7 +366,7 @@ select.plInp option{background:#1C1C1C}
               <button className="plOut" onClick={() => scroll("products")} style={{ fontSize:15, padding:"14px 28px" }}>Shop Trending Prints</button>
             </div>
             <div className="plHeroStats">
-              {[["2","Printers"],["Fast","Track"],["12+","Categories"],["Pune","Based"]].map(([n,l]) => (
+              {[["2","Printers"],["40+","Products"],["19","Categories"],["Pune","Based"]].map(([n,l]) => (
                 <div key={l} className="plHeroStat"><div className="plS" style={{ fontSize:33, color:"#FF6B1A", lineHeight:1, fontWeight:800 }}>{n}</div><div className="plB" style={{ fontSize:12, color:"#8A8A8A", marginTop:5 }}>{l}</div></div>
               ))}
             </div>
@@ -447,7 +477,7 @@ select.plInp option{background:#1C1C1C}
         <div className="plOrderHint">
           {ORDER_HINTS.map((hint, i) => <div key={hint}><b>{String(i + 1).padStart(2,"0")}</b>{hint}</div>)}
         </div>
-        {[1,2,3].map(tier => {
+        {[1,2,3,4].map(tier => {
           const m = tierMeta[tier];
           const tierProducts = visibleProducts.filter(p => p.t === tier);
           if (tierProducts.length === 0) return null;
@@ -462,7 +492,11 @@ select.plInp option{background:#1C1C1C}
                   const productIndex = absoluteIndex >= 0 ? absoluteIndex : idx;
                   return (
                   <div key={p.title} className="plCard">
-                    <div className="plProductImage" style={{ backgroundPosition:imgPos(productIndex) }} />
+                    <div className="plProductImage" style={
+                      productIndex >= 12
+                        ? { backgroundImage: `linear-gradient(180deg,transparent,rgba(0,0,0,.12)),url(${getTier4Image(productIndex)})`, backgroundSize: "cover", backgroundPosition: "center" }
+                        : { backgroundPosition:imgPos(productIndex) }
+                    } />
                     <div style={{ display:"flex", justifyContent:"space-between", gap:12, alignItems:"flex-start", marginBottom:14 }}>
                       <div className="plD" style={{ minWidth:62, height:34, borderRadius:8, background:m.bg, border:`1px solid ${m.bd}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, color:m.pc, letterSpacing:1.5 }}>PL-{String(productIndex + 1).padStart(2,"0")}</div>
                       <span className="plB" style={{ background:m.bg, color:m.pc, border:`1px solid ${m.bd}`, padding:"4px 10px", borderRadius:100, fontSize:11, whiteSpace:"nowrap" }}>{p.tag}</span>
@@ -668,6 +702,63 @@ select.plInp option{background:#1C1C1C}
         </div>
       </section>
 
+      {/* RETAIL PARTNERS */}
+      <section className="plSection">
+        <div className="plShell">
+          <div style={{ background:"linear-gradient(145deg,#0E1A0E,#0E0E0E)", border:"1px solid rgba(140,255,184,.2)", borderRadius:20, padding:"56px 48px", position:"relative", overflow:"hidden" }}>
+            <div style={{ position:"absolute", top:"50%", right:"0", transform:"translateY(-50%)", width:300, height:200, background:"radial-gradient(ellipse,rgba(140,255,184,.08) 0%,transparent 70%)", pointerEvents:"none" }} />
+            <div style={{ position:"relative", display:"grid", gridTemplateColumns:"1.2fr .8fr", gap:40, alignItems:"center" }}>
+              <div>
+                <span className="plD" style={{ fontSize:10, color:"#8CFFB8", letterSpacing:4 }}>FOR RETAIL STORES</span>
+                <h2 className="plD" style={{ fontSize:"clamp(26px,3.5vw,44px)", color:"#EDEDED", marginTop:12, marginBottom:16 }}>Stock <span style={{ color:"#8CFFB8" }}>3D Printed</span> Home Essentials</h2>
+                <p className="plB" style={{ color:"#777", fontSize:15, lineHeight:1.85, marginBottom:24 }}>We supply kitchen organizers, bathroom accessories, storage solutions, and home essentials at wholesale prices. Custom colors, your store branding, and regular restocking — all handled.</p>
+                <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
+                  <a className="plBtn" href={waText("Hi PrintLab Pune! I run a retail store and I'm interested in stocking your 3D printed household items. Let's discuss wholesale pricing.")} target="_blank" style={{ background:"#8CFFB8", color:"#0A0A0A" }}>🏪 Retail Partnership</a>
+                  <a className="plOut" href={waText("Hi PrintLab Pune! I want to know more about wholesale/bulk pricing for household items.")} target="_blank" style={{ color:"#8CFFB8", borderColor:"#8CFFB8" }}>Wholesale Inquiry</a>
+                </div>
+              </div>
+              <div style={{ display:"grid", gap:12 }}>
+                {[{n:"20+",l:"Products Ready",c:"#8CFFB8"},{n:"10+",l:"Color Options",c:"#FFB800"},{n:"Bulk",l:"Pricing Available",c:"#5BC4FF"},{n:"Pune",l:"Same-Day Restock",c:"#FF6B1A"}].map(s => (
+                  <div key={s.l} style={{ background:"rgba(255,255,255,.03)", border:"1px solid rgba(255,255,255,.06)", borderRadius:10, padding:"12px 16px", display:"flex", alignItems:"center", gap:14 }}>
+                    <div className="plS" style={{ fontSize:26, color:s.c, fontWeight:800, minWidth:55 }}>{s.n}</div>
+                    <div className="plB" style={{ fontSize:13, color:"#999" }}>{s.l}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CUSTOM DESIGN SERVICE */}
+      <section className="plSection">
+        <div className="plShell">
+          <div className="plSectionHead">
+            <div>
+              <span className="plD" style={{ fontSize:10, color:"#FF6B1A", letterSpacing:4 }}>DESIGN SERVICE</span>
+              <h2 className="plD" style={{ fontSize:"clamp(28px,4vw,48px)", color:"#EDEDED", marginTop:12, marginBottom:10 }}>You Describe It. <span style={{ color:"#FF6B1A" }}>We Create It.</span></h2>
+              <p className="plB" style={{ color:"#777", fontSize:15, maxWidth:650, lineHeight:1.7 }}>Our team uses professional CAD software and AI-powered tools to turn your idea into a printable reality. No design experience needed on your end.</p>
+            </div>
+            <a className="plBtn" href={waText("Hi PrintLab Pune! I have a custom design idea. Here's what I need: ")} target="_blank">📐 Describe Your Idea</a>
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(240px,1fr))", gap:20 }}>
+            {[
+              { ic:"🎨", title:"CAD Design", desc:"Professional designers create precise 3D models from your measurements and descriptions using Fusion 360, Blender, and TinkerCAD.", col:"#FF6B1A" },
+              { ic:"🤖", title:"AI-Powered Generation", desc:"We use Meshy AI, Tripo AI, and Luma to generate 3D models from photos and descriptions — fast and affordable.", col:"#5BC4FF" },
+              { ic:"📸", title:"Photo-to-Part", desc:"Send a photo of what you need — a broken part, a reference item, or a sketch. We reverse-engineer it into a printable model.", col:"#FFB800" },
+              { ic:"✏️", title:"Customer Collaboration", desc:"Describe your idea in plain words. We iterate on the design together until it's exactly what you envisioned.", col:"#8CFFB8" },
+            ].map(s => (
+              <div key={s.title} style={{ background:"linear-gradient(180deg,#181818,#101010)", border:"1px solid rgba(255,255,255,.08)", borderRadius:14, padding:"32px", position:"relative", overflow:"hidden" }}>
+                <div style={{ fontSize:40, marginBottom:16 }}>{s.ic}</div>
+                <div className="plB" style={{ fontSize:18, fontWeight:700, color:"#EDEDED", marginBottom:10 }}>{s.title}</div>
+                <p className="plB" style={{ fontSize:13, color:"#777", lineHeight:1.85 }}>{s.desc}</p>
+                <div style={{ width:40, height:3, background:s.col, borderRadius:2, marginTop:18, opacity:.6 }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* BIG CTA */}
       <section style={{ padding:"0 0 80px" }}>
         <div className="plShell">
@@ -760,7 +851,7 @@ select.plInp option{background:#1C1C1C}
                       <input className="plInp" value={p.e} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, e:e.target.value } : x))} />
                       <input className="plInp" value={p.title} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, title:e.target.value } : x))} />
                       <select className="plInp" value={p.t} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, t:Number(e.target.value) } : x))}>
-                        <option value={1}>Tier 1</option><option value={2}>Tier 2</option><option value={3}>Tier 3</option>
+                        <option value={1}>Tier 1</option><option value={2}>Tier 2</option><option value={3}>Tier 3</option><option value={4}>Tier 4</option>
                       </select>
                       <input className="plInp" value={p.price} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, price:e.target.value } : x))} />
                     </div>
