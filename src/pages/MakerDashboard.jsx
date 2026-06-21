@@ -33,7 +33,8 @@ export default function MakerDashboard() {
     );
   }
 
-  const availableOrders = orders.filter(o => o.status === "pending");
+  const isPending = user.status === "pending";
+  const availableOrders = isPending ? [] : orders.filter(o => o.status === "pending");
   const myJobs = orders.filter(o => o.makerId === user.id);
 
   return (
@@ -44,11 +45,18 @@ export default function MakerDashboard() {
           <p style={{ color: "#5BC4FF", fontSize: 14, marginTop: 4 }}>Partner ID: {user.id}</p>
         </div>
         <div style={{ background: "rgba(91,196,255,0.1)", color: "#5BC4FF", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
-          Active Maker: {user.name}
+          Active Maker: {user.name} {isPending && "(Pending Approval)"}
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32 }}>
+      {isPending && (
+        <div style={{ background: "rgba(255,184,0,0.1)", border: "1px solid rgba(255,184,0,0.4)", color: "#FFB800", padding: "16px 24px", borderRadius: 12, marginBottom: 32 }}>
+          <h3 className="plB" style={{ marginBottom: 8 }}>Your account is pending review</h3>
+          <p style={{ fontSize: 14 }}>An administrator needs to approve your printer profile before you can start claiming orders. Please check back later.</p>
+        </div>
+      )}
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32, opacity: isPending ? 0.5 : 1, pointerEvents: isPending ? "none" : "auto" }}>
         <div className="plCard">
           <h2 className="plB" style={{ color: "#fff", marginBottom: 24, display: "flex", alignItems: "center", gap: 8 }}>
             <Package size={20} color="#FF6B1A" /> Available Orders

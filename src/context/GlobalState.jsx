@@ -25,7 +25,7 @@ export const GlobalProvider = ({ children }) => {
   }, [user, sellers, makers, orders, marketplaceProducts]);
 
   const loginAs = (name, role) => {
-    const newUser = { id: Date.now().toString(), name, role };
+    const newUser = { id: Date.now().toString(), name, role, status: role === "maker" ? "pending" : "active" };
     setUser(newUser);
     if (role === "seller") {
       setSellers(prev => [...prev.filter(s => s.name !== name), newUser]);
@@ -58,11 +58,19 @@ export const GlobalProvider = ({ children }) => {
     setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: "completed" } : o));
   };
 
+  const approveMaker = (makerId) => {
+    setMakers(prev => prev.map(m => m.id === makerId ? { ...m, status: "approved" } : m));
+    // Also update the current user if they are the one being approved
+    if (user?.id === makerId) {
+      setUser(prev => ({ ...prev, status: "approved" }));
+    }
+  };
+
   return (
     <GlobalContext.Provider value={{
       user, loginAs, logout,
       sellers, makers, orders, marketplaceProducts,
-      addProduct, placeOrder, claimOrder, completeOrder
+      addProduct, placeOrder, claimOrder, completeOrder, approveMaker
     }}>
       {children}
     </GlobalContext.Provider>

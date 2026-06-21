@@ -206,24 +206,7 @@ export default function Home() {
   if (screen === "site") return (
     <div className="plGrid" style={{ background:"#0A0A0A", minHeight:"100vh" }}>
 
-      {/* NAV */}
-      <nav className="plNav">
-        <div onClick={logoTap} style={{ cursor:"pointer", display:"flex", alignItems:"center", gap:10 }}>
-          <div style={{ width:34, height:34, background:"#FF6B1A", borderRadius:7, display:"flex", alignItems:"center", justifyContent:"center", fontSize:18 }}>🖨</div>
-          <span className="plD" style={{ fontSize:14, color:"#EDEDED", letterSpacing:3 }}>PRINTLAB</span>
-          <span className="plB" style={{ fontSize:11, color:"#FF6B1A", letterSpacing:2 }}>PUNE</span>
-        </div>
-        <div className="plNavLinks">
-          <button className="plNL" onClick={() => scroll("products")}>Products</button>
-          <button className="plNL" onClick={() => scroll("custom")}>Custom</button>
-          <Link to="/seller" className="plNL">Seller Dashboard</Link>
-          <Link to="/maker" className="plNL">Maker Dashboard</Link>
-          {user ? (
-            <button className="plNL" style={{ color: "#FFB800", fontWeight: "bold" }} onClick={logout}>Logout ({user.name})</button>
-          ) : null}
-          <a className="plBtn" href={waLink} target="_blank" style={{ padding:"10px 18px", fontSize:13 }}>💬 WhatsApp</a>
-        </div>
-      </nav>
+
 
       {/* HERO */}
       <section className="plHero">
