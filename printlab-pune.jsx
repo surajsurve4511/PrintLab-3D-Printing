@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { useGlobal } from "./src/context/GlobalState";
 import heroImage from "./src/assets/printlab-hero.png";
 import categoryImage from "./src/assets/category-showcase.png";
 import kitchenImg from "./src/assets/kitchen-organizer.png";
@@ -118,7 +120,8 @@ const storage = {
   },
 };
 
-export default function App() {
+export default function Home() {
+  const { user, logout, marketplaceProducts, placeOrder } = useGlobal();
   const [screen, setScreen] = useState("site");
   const [authed, setAuthed] = useState(false);
   const [pw, setPw] = useState("");
@@ -187,7 +190,8 @@ export default function App() {
   const tier4Images = { 12: kitchenImg, 13: bathroomImg, 14: homeImg, 15: mountsImg, 16: gridfinityImg, 17: replacementImg, 18: bundleImg };
   const getTier4Image = (index) => tier4Images[index] || "";
   const activeMode = SHOP_MODES.find(m => m.id === shopMode) || SHOP_MODES[0];
-  const visibleProducts = activeMode.id === "all" ? products : products.filter(p => activeMode.titles.includes(p.title));
+  const allProducts = [...products, ...(marketplaceProducts || []).map(mp => ({ t:1, e:"🛒", title: mp.name, desc: "Marketplace Item", price: "₹" + mp.price, tag: "Seller Product", image: mp.image }))];
+  const visibleProducts = activeMode.id === "all" ? allProducts : allProducts.filter(p => activeMode.titles.includes(p.title));
 
   const tierMeta = {
     1: { label:"🔥 Tier 1 — Hot Right Now", pc:"#FF6B1A", bg:"rgba(255,107,26,.1)", bd:"rgba(255,107,26,.22)" },
@@ -211,10 +215,12 @@ export default function App() {
         </div>
         <div className="plNavLinks">
           <button className="plNL" onClick={() => scroll("products")}>Products</button>
-          <button className="plNL" onClick={() => scroll("process")}>Process</button>
           <button className="plNL" onClick={() => scroll("custom")}>Custom</button>
-          <button className="plNL" onClick={() => scroll("gallery")}>Gallery</button>
-          <button className="plNL" onClick={() => scroll("pricing")}>Pricing</button>
+          <Link to="/seller" className="plNL">Seller Dashboard</Link>
+          <Link to="/maker" className="plNL">Maker Dashboard</Link>
+          {user ? (
+            <button className="plNL" style={{ color: "#FFB800", fontWeight: "bold" }} onClick={logout}>Logout ({user.name})</button>
+          ) : null}
           <a className="plBtn" href={waLink} target="_blank" style={{ padding:"10px 18px", fontSize:13 }}>💬 WhatsApp</a>
         </div>
       </nav>
@@ -384,7 +390,7 @@ export default function App() {
                       <span className="plS" style={{ fontSize:19, color:m.pc, fontWeight:800 }}>{p.price}</span>
                     </div>
                     <div className="plProductActions">
-                      <a className="plBtn" href={waLinkFor(p)} target="_blank" style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>Order</a>
+                      <a className="plBtn" href={waLinkFor(p)} target="_blank" onClick={() => placeOrder({ name: p.title, price: p.price })} style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>Order</a>
                       <button className="plGhost" onClick={() => scroll("process")} style={{ justifyContent:"center" }}>How</button>
                     </div>
                   </div>
