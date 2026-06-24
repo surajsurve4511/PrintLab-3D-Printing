@@ -123,6 +123,7 @@ const storage = {
 export default function Home() {
   const { user, logout, marketplaceProducts, placeOrder } = useGlobal();
   const [screen, setScreen] = useState("site");
+  const [rushOrder, setRushOrder] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [pw, setPw] = useState("");
   const [pwErr, setPwErr] = useState(false);
