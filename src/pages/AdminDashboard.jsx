@@ -37,6 +37,14 @@ export default function AdminDashboard() {
   const pendingMakers = makers.filter(m => m.status === "pending");
   const approvedMakers = makers.filter(m => m.status === "approved");
 
+  // Calculate platform revenue
+  const totalRevenue = orders.reduce((acc, order) => {
+    if (order.status === "completed" && order.splits?.platform) {
+      return acc + order.splits.platform;
+    }
+    return acc;
+  }, 0);
+
   return (
     <div className="plShell" style={{ padding: "80px 0", minHeight: "100vh" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
@@ -44,8 +52,13 @@ export default function AdminDashboard() {
           <h1 className="plB" style={{ color: "#fff", fontSize: 28 }}>Admin Dashboard</h1>
           <p style={{ color: "#888", fontSize: 14, marginTop: 4 }}>Platform Management & Approvals</p>
         </div>
-        <div style={{ background: "rgba(255,255,255,0.05)", color: "#fff", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold", display: "flex", alignItems: "center", gap: 8 }}>
-          <ShieldCheck size={18} color="#4ade80" /> Logged in as Admin
+        <div style={{ display: "flex", gap: 16 }}>
+          <div style={{ background: "rgba(91,196,255,0.1)", color: "#5BC4FF", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold", display: "flex", alignItems: "center", gap: 8 }}>
+            💰 Total Revenue: ₹{totalRevenue}
+          </div>
+          <div style={{ background: "rgba(255,255,255,0.05)", color: "#fff", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold", display: "flex", alignItems: "center", gap: 8 }}>
+            <ShieldCheck size={18} color="#4ade80" /> Logged in as Admin
+          </div>
         </div>
       </div>
 
@@ -59,14 +72,24 @@ export default function AdminDashboard() {
           ) : (
             <div style={{ display: "grid", gap: 12 }}>
               {pendingMakers.map(maker => (
-                <div key={maker.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#121212", padding: 16, borderRadius: 8, border: "1px solid rgba(255,184,0,0.2)" }}>
-                  <div>
-                    <h3 style={{ color: "#fff", fontSize: 16, marginBottom: 4 }}>{maker.name}</h3>
-                    <p style={{ color: "#888", fontSize: 12 }}>ID: {maker.id}</p>
+                <div key={maker.id} style={{ display: "flex", flexDirection: "column", gap: 12, background: "#121212", padding: 16, borderRadius: 8, border: "1px solid rgba(255,184,0,0.2)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <h3 style={{ color: "#fff", fontSize: 16, marginBottom: 4 }}>{maker.name}</h3>
+                      <p style={{ color: "#888", fontSize: 12 }}>ID: {maker.id}</p>
+                    </div>
+                    <button className="plBtn" style={{ padding: "8px 16px", fontSize: 12, background: "#4ade80", color: "#000" }} onClick={() => approveMaker(maker.id)}>
+                      <CheckCircle size={14} /> Approve
+                    </button>
                   </div>
-                  <button className="plBtn" style={{ padding: "8px 16px", fontSize: 12, background: "#4ade80", color: "#000" }} onClick={() => approveMaker(maker.id)}>
-                    <CheckCircle size={14} /> Approve
-                  </button>
+                  {maker.testPrintImage ? (
+                    <div>
+                      <p style={{ fontSize: 12, color: "#aaa", marginBottom: 8 }}>Submitted Test Print Proof:</p>
+                      <img src={maker.testPrintImage} alt="Test Print" style={{ width: "100%", height: 160, objectFit: "cover", borderRadius: 8 }} />
+                    </div>
+                  ) : (
+                    <p style={{ fontSize: 12, color: "#ef4444" }}>Waiting for maker to submit test print proof.</p>
+                  )}
                 </div>
               ))}
             </div>

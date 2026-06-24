@@ -36,6 +36,7 @@ export default function MakerDashboard() {
   const isPending = user.status === "pending";
   const availableOrders = isPending ? [] : orders.filter(o => o.status === "pending");
   const myJobs = orders.filter(o => o.makerId === user.id);
+  const [testImg, setTestImg] = useState("");
 
   return (
     <div className="plShell" style={{ padding: "80px 0", minHeight: "100vh" }}>
@@ -44,15 +45,31 @@ export default function MakerDashboard() {
           <h1 className="plB" style={{ color: "#fff", fontSize: 28 }}>Maker Dashboard</h1>
           <p style={{ color: "#5BC4FF", fontSize: 14, marginTop: 4 }}>Partner ID: {user.id}</p>
         </div>
-        <div style={{ background: "rgba(91,196,255,0.1)", color: "#5BC4FF", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
-          Active Maker: {user.name} {isPending && "(Pending Approval)"}
+        <div style={{ display: "flex", gap: 16 }}>
+          <div style={{ background: "rgba(255,107,26,0.1)", color: "#FF6B1A", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
+            Earnings: ₹{user.earnings || 0}
+          </div>
+          <div style={{ background: "rgba(91,196,255,0.1)", color: "#5BC4FF", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
+            Rating: ⭐ {user.rating?.toFixed(1) || "5.0"}
+          </div>
+          <div style={{ background: "rgba(255,255,255,0.05)", color: "#fff", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
+            Active Maker: {user.name} {isPending && "(Pending Approval)"}
+          </div>
         </div>
       </div>
 
       {isPending && (
         <div style={{ background: "rgba(255,184,0,0.1)", border: "1px solid rgba(255,184,0,0.4)", color: "#FFB800", padding: "16px 24px", borderRadius: 12, marginBottom: 32 }}>
           <h3 className="plB" style={{ marginBottom: 8 }}>Your account is pending review</h3>
-          <p style={{ fontSize: 14 }}>An administrator needs to approve your printer profile before you can start claiming orders. Please check back later.</p>
+          <p style={{ fontSize: 14, marginBottom: 16 }}>An administrator needs to approve your printer profile before you can start claiming orders. Please submit a high-quality photo of a calibration print (like a 3D Benchy) to prove your print quality.</p>
+          {user.testPrintImage ? (
+            <p style={{ color: "#4ade80", fontWeight: "bold" }}>✅ Test print submitted! Awaiting admin review.</p>
+          ) : (
+            <div style={{ display: "flex", gap: 12, maxWidth: 500 }}>
+              <input className="plInp" placeholder="Enter image URL of your test print" value={testImg} onChange={e => setTestImg(e.target.value)} />
+              <button className="plBtn" onClick={() => { if(testImg) submitTestPrint(testImg); }}>Submit Proof</button>
+            </div>
+          )}
         </div>
       )}
 

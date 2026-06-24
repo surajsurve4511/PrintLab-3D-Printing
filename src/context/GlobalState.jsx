@@ -25,7 +25,15 @@ export const GlobalProvider = ({ children }) => {
   }, [user, sellers, makers, orders, marketplaceProducts]);
 
   const loginAs = (name, role) => {
-    const newUser = { id: Date.now().toString(), name, role, status: role === "maker" ? "pending" : "active" };
+    const newUser = { 
+      id: Date.now().toString(), 
+      name, 
+      role, 
+      status: role === "maker" ? "pending" : "active",
+      testPrintImage: null,
+      rating: 5.0,
+      earnings: 0
+    };
     setUser(newUser);
     if (role === "seller") {
       setSellers(prev => [...prev.filter(s => s.name !== name), newUser]);
@@ -40,13 +48,23 @@ export const GlobalProvider = ({ children }) => {
     setMarketplaceProducts(prev => [...prev, { ...product, id: Date.now().toString(), sellerId: user.id }]);
   };
 
-  const placeOrder = (product) => {
+  const placeOrder = (product, isRush) => {
+    // Parse base price (removing non-digits for calculation)
+    const basePrice = parseInt(product.price.toString().replace(/[^0-9]/g, "")) || 1000;
+    const finalPrice = isRush ? basePrice * 1.5 : basePrice;
+
     setOrders(prev => [...prev, { 
       id: Date.now().toString(), 
-      product, 
+      product: { ...product, price: finalPrice }, 
       status: "pending", 
       buyerId: user?.id || "guest",
-      makerId: null 
+      makerId: null,
+      isRush,
+      splits: {
+        platform: finalPrice * 0.50, // 50% Platform
+        seller: finalPrice * 0.10,   // 10% Seller
+        maker: finalPrice * 0.40     // 40% Maker
+      }
     }]);
   };
 
@@ -55,22 +73,35 @@ export const GlobalProvider = ({ children }) => {
   };
 
   const completeOrder = (orderId) => {
-    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: "completed" } : o));
+    setOrders(prev => {
+      const order = prev.find(o => o.id === orderId);
+      if (order && order.makerId) {
+        // Add earnings to maker
+        setMakers(makersPrev => makersPrev.map(m => m.id === order.makerId ? { ...m, earnings: (m.earnings || 0) + order.splits.maker } : m));
+        // Add earnings to seller if it's a seller product
+        if (order.product.sellerId) {
+          setSellers(sellersPrev => sellersPrev.map(s => s.id === order.product.sellerId ? { ...s, earnings: (s.earnings || 0) + order.splits.seller } : s));
+        }
+      }
+      return prev.map(o => o.id === orderId ? { ...o, status: "completed" } : o);
+    });
   };
 
   const approveMaker = (makerId) => {
     setMakers(prev => prev.map(m => m.id === makerId ? { ...m, status: "approved" } : m));
-    // Also update the current user if they are the one being approved
-    if (user?.id === makerId) {
-      setUser(prev => ({ ...prev, status: "approved" }));
-    }
+    if (user?.id === makerId) setUser(prev => ({ ...prev, status: "approved" }));
+  };
+
+  const submitTestPrint = (imageUrl) => {
+    setMakers(prev => prev.map(m => m.id === user.id ? { ...m, testPrintImage: imageUrl } : m));
+    setUser(prev => ({ ...prev, testPrintImage: imageUrl }));
   };
 
   return (
     <GlobalContext.Provider value={{
       user, loginAs, logout,
       sellers, makers, orders, marketplaceProducts,
-      addProduct, placeOrder, claimOrder, completeOrder, approveMaker
+      addProduct, placeOrder, claimOrder, completeOrder, approveMaker, submitTestPrint
     }}>
       {children}
     </GlobalContext.Provider>

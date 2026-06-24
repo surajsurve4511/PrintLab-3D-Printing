@@ -321,12 +321,28 @@ export default function Home() {
       <section id="products" className="plSection">
         <div className="plShell">
         <div className="plSectionHead">
-          <div>
-            <span className="plD" style={{ fontSize:10, color:"#FF6B1A", letterSpacing:4 }}>SHOP THE TREND</span>
-            <h2 className="plD" style={{ fontSize:"clamp(28px,4vw,48px)", color:"#EDEDED", marginTop:12, marginBottom:10 }}>{activeMode.id === "all" ? "12 Products." : activeMode.label} <span style={{ color:"#FF6B1A" }}>Ready to Order.</span></h2>
-            <p className="plB" style={{ color:"#777", fontSize:15, maxWidth:620, lineHeight:1.7 }}>Filter by shopping mood, then tap any product to open WhatsApp with a ready order brief.</p>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", width: "100%", flexWrap: "wrap", gap: 16 }}>
+            <div>
+              <span className="plD" style={{ fontSize:10, color:"#FF6B1A", letterSpacing:4 }}>SHOP THE TREND</span>
+              <h2 className="plD" style={{ fontSize:"clamp(28px,4vw,48px)", color:"#EDEDED", marginTop:12, marginBottom:10 }}>{activeMode.id === "all" ? "12 Products." : activeMode.label} <span style={{ color:"#FF6B1A" }}>Ready to Order.</span></h2>
+              <p className="plB" style={{ color:"#777", fontSize:15, maxWidth:620, lineHeight:1.7 }}>Filter by shopping mood, then tap any product to open WhatsApp with a ready order brief.</p>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-end" }}>
+              <a className="plBtn" href={waLink} target="_blank">💬 Custom Request</a>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, background: "rgba(255,107,26,0.1)", padding: "10px 16px", borderRadius: 8, border: "1px solid rgba(255,107,26,0.2)" }}>
+                <input 
+                  type="checkbox" 
+                  id="rushMode" 
+                  checked={rushOrder} 
+                  onChange={(e) => setRushOrder(e.target.checked)} 
+                  style={{ width: 18, height: 18, accentColor: "#FF6B1A", cursor: "pointer" }}
+                />
+                <label htmlFor="rushMode" className="plB" style={{ color: "#FF6B1A", fontSize: 14, cursor: "pointer", fontWeight: "bold" }}>
+                  🚀 Rush Order (24h) +50%
+                </label>
+              </div>
+            </div>
           </div>
-          <a className="plBtn" href={waLink} target="_blank">💬 Custom Request</a>
         </div>
         <div className="plFilterRail" aria-label="Shop filters">
           {SHOP_MODES.map(mode => (
@@ -373,7 +389,7 @@ export default function Home() {
                       <span className="plS" style={{ fontSize:19, color:m.pc, fontWeight:800 }}>{p.price}</span>
                     </div>
                     <div className="plProductActions">
-                      <a className="plBtn" href={waLinkFor(p)} target="_blank" onClick={() => placeOrder({ name: p.title, price: p.price })} style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>Order</a>
+                      <a className="plBtn" href={waLinkFor(p)} target="_blank" onClick={() => placeOrder({ name: p.title, price: p.price }, rushOrder)} style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>{rushOrder ? "🚀 Rush Order" : "Order"}</a>
                       <button className="plGhost" onClick={() => scroll("process")} style={{ justifyContent:"center" }}>How</button>
                     </div>
                   </div>
