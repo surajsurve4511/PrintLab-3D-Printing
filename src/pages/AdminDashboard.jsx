@@ -3,7 +3,7 @@ import { useGlobal } from "../context/GlobalState";
 import { ShieldCheck, UserCheck, CheckCircle } from "lucide-react";
 
 export default function AdminDashboard() {
-  const { user, loginAs, makers, approveMaker } = useGlobal();
+  const { user, loginAs, makers, orders, approveMaker } = useGlobal();
   const [password, setPassword] = useState("");
   const [error, setError] = useState(false);
 
