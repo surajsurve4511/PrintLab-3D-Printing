@@ -46,7 +46,8 @@ export const GlobalProvider = ({ children }) => {
       status: role === "maker" ? "pending" : "active",
       testPrintImage: null,
       rating: 5.0,
-      earnings: 0
+      earnings: 0,
+      subscriptionEnd: role === "seller" ? Date.now() + 30 * 24 * 60 * 60 * 1000 : null
     };
     setUser(newUser);
     if (role === "seller") setSellers(prev => [...prev, newUser]);
@@ -114,6 +115,10 @@ export const GlobalProvider = ({ children }) => {
     setMarketplaceProducts(prev => prev.filter(p => p.id !== productId));
   };
 
+  const renewSubscription = (sellerId) => {
+    setSellers(prev => prev.map(s => s.id === sellerId ? { ...s, subscriptionEnd: Date.now() + 30 * 24 * 60 * 60 * 1000 } : s));
+  };
+
   const banUser = (userId, role) => {
     if (role === "maker") setMakers(prev => prev.filter(m => m.id !== userId));
     if (role === "seller") setSellers(prev => prev.filter(s => s.id !== userId));
@@ -129,7 +134,7 @@ export const GlobalProvider = ({ children }) => {
       user, loginAs, logout,
       sellers, makers, orders, marketplaceProducts,
       addProduct, placeOrder, claimOrder, completeOrder, approveMaker, submitTestPrint,
-      removeProduct, banUser, markPaid
+      removeProduct, banUser, markPaid, renewSubscription
     }}>
       {children}
     </GlobalContext.Provider>

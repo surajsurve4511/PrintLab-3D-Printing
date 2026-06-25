@@ -243,27 +243,36 @@ export default function AdminDashboard() {
 
           <div className="plCard">
             <h2 className="plB" style={{ color: "#fff", marginBottom: 24 }}>Manage Sellers</h2>
-            {sellers.map(u => (
+            {sellers.map(u => {
+              const isExpired = u.subscriptionEnd ? Date.now() > u.subscriptionEnd : false;
+              const daysLeft = u.subscriptionEnd ? Math.ceil((u.subscriptionEnd - Date.now()) / (1000 * 60 * 60 * 24)) : 0;
+              return (
               <div key={u.id} style={{ background: "#121212", padding: 16, borderRadius: 8, marginBottom: 12, borderLeft: "4px solid #5BC4FF" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
                   <div>
                     <h3 style={{ color: "#fff", fontSize: 16 }}>{u.name}</h3>
                     <p style={{ color: "#888", fontSize: 12 }}>ID: {u.id}</p>
+                    <p style={{ color: isExpired ? "#ef4444" : "#4ade80", fontSize: 12, marginTop: 4 }}>
+                      Plan: {isExpired ? "Expired" : `${daysLeft} Days Left`}
+                    </p>
                   </div>
                   <div style={{ textAlign: "right" }}>
                     <p style={{ color: "#ef4444", fontWeight: "bold", fontSize: 14 }}>Owed: ₹{u.earnings || 0}</p>
                   </div>
                 </div>
-                <div style={{ display: "flex", gap: 8 }}>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <button className="plBtn" style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => markPaid(u.id, "seller")}>
                     <Banknote size={14} style={{ marginRight: 4 }} /> Mark Paid
                   </button>
                   <button className="plGhost" style={{ padding: "6px 12px", fontSize: 12, color: "#ef4444", borderColor: "rgba(239,68,68,0.3)" }} onClick={() => banUser(u.id, "seller")}>
                     <Ban size={14} style={{ marginRight: 4 }} /> Ban
                   </button>
+                  <button className="plGhost" style={{ padding: "6px 12px", fontSize: 12, color: "#4ade80", borderColor: "rgba(74,222,128,0.3)" }} onClick={() => renewSubscription(u.id)}>
+                    <CheckCircle size={14} style={{ marginRight: 4 }} /> Renew 30 Days
+                  </button>
                 </div>
               </div>
-            ))}
+            )})}
           </div>
         </div>
       )}

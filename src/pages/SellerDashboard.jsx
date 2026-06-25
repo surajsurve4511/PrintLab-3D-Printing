@@ -44,6 +44,8 @@ export default function SellerDashboard() {
 
   const activeUser = sellers.find(s => s.id === user.id) || user;
   const myProducts = marketplaceProducts.filter(p => p.sellerId === user.id);
+  const isExpired = activeUser.subscriptionEnd ? Date.now() > activeUser.subscriptionEnd : false;
+  const daysLeft = activeUser.subscriptionEnd ? Math.ceil((activeUser.subscriptionEnd - Date.now()) / (1000 * 60 * 60 * 24)) : 0;
 
   const handleAddProduct = () => {
     if(!productName || !price) return;
@@ -66,15 +68,27 @@ export default function SellerDashboard() {
           <div style={{ background: "rgba(255,107,26,0.1)", color: "#FF6B1A", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
             Earnings: ₹{activeUser.earnings || 0}
           </div>
+          <div style={{ background: isExpired ? "rgba(239,68,68,0.1)" : "rgba(74,222,128,0.1)", color: isExpired ? "#ef4444" : "#4ade80", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
+            Plan: {isExpired ? "Expired" : `${daysLeft} Days Left`}
+          </div>
           <div style={{ background: "rgba(91,196,255,0.1)", color: "#5BC4FF", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
             Active Store: {activeUser.name}
           </div>
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32 }}>
-        <div className="plCard">
-          <h2 className="plB" style={{ color: "#fff", marginBottom: 24, display: "flex", alignItems: "center", gap: 8 }}>
+      {isExpired && (
+        <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.4)", color: "#ef4444", padding: "16px 24px", borderRadius: 12, marginBottom: 32 }}>
+          <h3 className="plB" style={{ marginBottom: 8 }}>Subscription Expired</h3>
+          <p style={{ fontSize: 14, marginBottom: 16 }}>Your seller subscription has expired. Please renew your plan (₹499/month) to continue listing and selling products on the PrintLab marketplace.</p>
+          <a className="plBtn" href={`https://wa.me/919999999999?text=Hi! I need to renew my Seller Subscription for Store: ${activeUser.name}`} target="_blank" rel="noreferrer" style={{ display: "inline-flex", background: "#ef4444", color: "#000" }}>Renew via WhatsApp</a>
+        </div>
+      )}
+
+      {!isExpired && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32 }}>
+          <div className="plCard">
+            <h2 className="plB" style={{ color: "#fff", marginBottom: 24, display: "flex", alignItems: "center", gap: 8 }}>
             <PlusCircle size={20} color="#FF6B1A" /> Add New Product
           </h2>
           {successMsg && <div style={{ background: "rgba(0,255,0,0.1)", color: "#4ade80", padding: 12, borderRadius: 8, marginBottom: 16 }}>{successMsg}</div>}
@@ -107,6 +121,7 @@ export default function SellerDashboard() {
           )}
         </div>
       </div>
-    </div>
-  );
+    )}
+  </div>
+);
 }

@@ -6,21 +6,21 @@ body,#root{background:#0A0A0A!important}
 .plS{font-family:'Barlow Condensed',sans-serif!important}
 .plGrid{background-image:linear-gradient(rgba(255,107,26,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,107,26,.025) 1px,transparent 1px);background-size:44px 44px}
 .plShell{width:min(1180px,88vw);margin:0 auto}
-.plNav{position:sticky;top:0;z-index:100;background:rgba(10,10,10,.84);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,107,26,.12);padding:0 6%;height:68px;display:flex;align-items:center;justify-content:space-between}
+.plNav{position:sticky;top:0;z-index:100;background:rgba(5,5,5,.7);backdrop-filter:blur(32px) saturate(200%);-webkit-backdrop-filter:blur(32px) saturate(200%);border-bottom:1px solid rgba(255,107,26,.15);padding:0 6%;height:68px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 30px rgba(0,0,0,0.3)}
 .plNavLinks{display:flex;align-items:center;gap:24px}
-.plCard{background:linear-gradient(180deg,#181818,#101010);border:1px solid rgba(255,107,26,.12);border-radius:12px;padding:18px;transition:border-color .3s,background .3s,transform .25s,box-shadow .3s;cursor:default;min-height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}
-.plCard::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 0%,rgba(255,107,26,.08) 45%,transparent 58%);transform:translateX(-120%);transition:transform .6s;pointer-events:none}
-.plCard:hover{border-color:rgba(255,107,26,.48);background:#191919;transform:translateY(-5px);box-shadow:0 22px 60px rgba(255,107,26,.11)}
+.plCard{background:linear-gradient(145deg,rgba(24,24,24,0.6),rgba(16,16,16,0.8));backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid rgba(255,107,26,.15);border-radius:16px;padding:24px;transition:all .4s cubic-bezier(0.4, 0, 0.2, 1);cursor:default;min-height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden;box-shadow:inset 0 1px 1px rgba(255,255,255,0.05),0 8px 32px rgba(0,0,0,0.2)}
+.plCard::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 0%,rgba(255,107,26,.1) 45%,transparent 58%);transform:translateX(-120%);transition:transform .6s;pointer-events:none}
+.plCard:hover{border-color:rgba(255,107,26,.5);background:linear-gradient(145deg,rgba(30,30,30,0.7),rgba(20,20,20,0.9));transform:translateY(-6px) scale(1.01);box-shadow:inset 0 1px 1px rgba(255,255,255,0.08),0 24px 60px rgba(255,107,26,.15)}
 .plCard:hover::before{transform:translateX(120%)}
-.plBtn{background:#FF6B1A;color:#fff;border:none;padding:13px 26px;border-radius:8px;font-family:'Outfit',sans-serif;font-weight:600;font-size:14px;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
-.plBtn:hover{background:#FF8240;transform:translateY(-2px);box-shadow:0 8px 24px rgba(255,107,26,.3)}
+.plBtn{background:linear-gradient(135deg,#FF8240 0%,#FF6B1A 100%);color:#fff;border:none;padding:13px 26px;border-radius:10px;font-family:'Outfit',sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:all .3s cubic-bezier(0.4, 0, 0.2, 1);display:inline-flex;align-items:center;gap:8px;text-decoration:none;box-shadow:inset 0 1px 1px rgba(255,255,255,0.2),0 4px 14px rgba(255,107,26,.2)}
+.plBtn:hover{background:linear-gradient(135deg,#FF9860 0%,#FF762A 100%);transform:translateY(-3px);box-shadow:inset 0 1px 1px rgba(255,255,255,0.3),0 12px 24px rgba(255,107,26,.4)}
 .plBtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
 .plOut{background:transparent;color:#FF6B1A;border:1.5px solid #FF6B1A;padding:13px 26px;border-radius:8px;font-family:'Outfit',sans-serif;font-weight:600;font-size:14px;cursor:pointer;transition:background .2s,transform .2s;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
 .plOut:hover{background:rgba(255,107,26,.08);transform:translateY(-2px)}
 .plGhost{background:rgba(255,255,255,.05);color:#EDEDED;border:1px solid rgba(255,255,255,.1);padding:10px 14px;border-radius:8px;font-family:'Outfit',sans-serif;font-weight:600;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:border-color .2s,background .2s,transform .2s}
 .plGhost:hover{border-color:rgba(255,107,26,.35);background:rgba(255,107,26,.08);transform:translateY(-2px)}
-.plInp{background:#1C1C1C;border:1px solid rgba(255,107,26,.22);color:#EDEDED;padding:11px 15px;border-radius:8px;font-family:'Outfit',sans-serif;font-size:14px;width:100%;outline:none;transition:border-color .2s}
-.plInp:focus{border-color:#FF6B1A}
+.plInp{background:rgba(28,28,28,0.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,107,26,.25);color:#EDEDED;padding:12px 16px;border-radius:10px;font-family:'Outfit',sans-serif;font-size:14px;width:100%;outline:none;transition:all .3s ease;box-shadow:inset 0 2px 6px rgba(0,0,0,0.2)}
+.plInp:focus{border-color:#FF6B1A;background:rgba(35,35,35,0.8);box-shadow:inset 0 2px 6px rgba(0,0,0,0.2),0 0 0 3px rgba(255,107,26,0.15)}
 .plInp::placeholder{color:#555}
 select.plInp option{background:#1C1C1C}
 .plNL{color:#888;font-family:'Outfit',sans-serif;font-size:14px;cursor:pointer;transition:color .2s;background:none;border:none;padding:0;text-decoration:none}
