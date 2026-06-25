@@ -3,7 +3,7 @@ import { useGlobal } from "../context/GlobalState";
 import { PlusCircle, Tag, CheckCircle } from "lucide-react";
 
 export default function SellerDashboard() {
-  const { user, loginAs, marketplaceProducts, addProduct } = useGlobal();
+  const { user, loginAs, marketplaceProducts, addProduct, sellers } = useGlobal();
   const [name, setName] = useState("");
   const [productName, setProductName] = useState("");
   const [price, setPrice] = useState("");
@@ -31,6 +31,7 @@ export default function SellerDashboard() {
     );
   }
 
+  const activeUser = sellers.find(s => s.id === user.id) || user;
   const myProducts = marketplaceProducts.filter(p => p.sellerId === user.id);
 
   const handleAddProduct = () => {
@@ -50,8 +51,13 @@ export default function SellerDashboard() {
           <h1 className="plB" style={{ color: "#fff", fontSize: 28 }}>Seller Dashboard</h1>
           <p style={{ color: "#FF6B1A", fontSize: 14, marginTop: 4 }}>Seller ID: {user.id}</p>
         </div>
-        <div style={{ background: "rgba(255,107,26,0.1)", color: "#FF6B1A", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
-          Active Store: {user.name}
+        <div style={{ display: "flex", gap: 16 }}>
+          <div style={{ background: "rgba(255,107,26,0.1)", color: "#FF6B1A", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
+            Earnings: ₹{activeUser.earnings || 0}
+          </div>
+          <div style={{ background: "rgba(91,196,255,0.1)", color: "#5BC4FF", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
+            Active Store: {activeUser.name}
+          </div>
         </div>
       </div>
 

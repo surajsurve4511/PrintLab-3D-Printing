@@ -3,7 +3,7 @@ import { useGlobal } from "../context/GlobalState";
 import { Printer, Settings, CheckCircle, Package } from "lucide-react";
 
 export default function MakerDashboard() {
-  const { user, loginAs, orders, claimOrder, completeOrder } = useGlobal();
+  const { user, loginAs, orders, claimOrder, completeOrder, makers, submitTestPrint } = useGlobal();
   const [name, setName] = useState("");
   const [printerType, setPrinterType] = useState("FDM (PLA/PETG)");
 
@@ -33,7 +33,8 @@ export default function MakerDashboard() {
     );
   }
 
-  const isPending = user.status === "pending";
+  const activeUser = makers.find(m => m.id === user.id) || user;
+  const isPending = activeUser.status === "pending";
   const availableOrders = isPending ? [] : orders.filter(o => o.status === "pending");
   const myJobs = orders.filter(o => o.makerId === user.id);
   const [testImg, setTestImg] = useState("");
@@ -47,13 +48,13 @@ export default function MakerDashboard() {
         </div>
         <div style={{ display: "flex", gap: 16 }}>
           <div style={{ background: "rgba(255,107,26,0.1)", color: "#FF6B1A", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
-            Earnings: ₹{user.earnings || 0}
+            Earnings: ₹{activeUser.earnings || 0}
           </div>
           <div style={{ background: "rgba(91,196,255,0.1)", color: "#5BC4FF", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
-            Rating: ⭐ {user.rating?.toFixed(1) || "5.0"}
+            Rating: ⭐ {activeUser.rating?.toFixed(1) || "5.0"}
           </div>
           <div style={{ background: "rgba(255,255,255,0.05)", color: "#fff", padding: "8px 16px", borderRadius: 8, fontSize: 14, fontWeight: "bold" }}>
-            Active Maker: {user.name} {isPending && "(Pending Approval)"}
+            Active Maker: {activeUser.name} {isPending && "(Pending Approval)"}
           </div>
         </div>
       </div>
@@ -62,7 +63,7 @@ export default function MakerDashboard() {
         <div style={{ background: "rgba(255,184,0,0.1)", border: "1px solid rgba(255,184,0,0.4)", color: "#FFB800", padding: "16px 24px", borderRadius: 12, marginBottom: 32 }}>
           <h3 className="plB" style={{ marginBottom: 8 }}>Your account is pending review</h3>
           <p style={{ fontSize: 14, marginBottom: 16 }}>An administrator needs to approve your printer profile before you can start claiming orders. Please submit a high-quality photo of a calibration print (like a 3D Benchy) to prove your print quality.</p>
-          {user.testPrintImage ? (
+          {activeUser.testPrintImage ? (
             <p style={{ color: "#4ade80", fontWeight: "bold" }}>✅ Test print submitted! Awaiting admin review.</p>
           ) : (
             <div style={{ display: "flex", gap: 12, maxWidth: 500 }}>
