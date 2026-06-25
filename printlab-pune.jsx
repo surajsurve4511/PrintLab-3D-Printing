@@ -183,7 +183,12 @@ export default function Home() {
   const scroll = (id) => document.getElementById(id)?.scrollIntoView({ behavior:"smooth" });
   const waNumber = (settings.whatsapp || WA).replace(/\D/g, "");
   const waLink = `https://wa.me/${waNumber}?text=Hi%20PrintLab%20Pune!%20I'd%20like%20to%20order%20a%20custom%203D%20print.`;
-  const waLinkFor = (product) => `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi PrintLab Pune! I want to order: ${product.title}.\nBudget range seen on site: ${product.price}\nSize:\nQuantity:\nColour/style:\nDeadline:\nReference photo/link:`)}`;
+  const waLinkFor = (product, isRush) => {
+    const pStr = product.price ? product.price.toString().replace(/[^0-9]/g, "") : "1000";
+    const baseP = parseInt(pStr) || 1000;
+    const finalP = isRush ? baseP * 1.5 : baseP;
+    return `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi PrintLab Pune! I want to order: ${product.title}.\nBudget range seen on site: ₹${finalP} ${isRush ? "(RUSH ORDER)" : ""}\nSize:\nQuantity:\nColour/style:\nDeadline:\nReference photo/link:`)}`;
+  };
   const waText = (text) => `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
   const quoteLink = `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi PrintLab Pune! I want a custom 3D print.\nName: ${quote.name || "-"}\nPhone: ${quote.phone || "-"}\nCategory: ${quote.category}\nSize: ${quote.size || "-"}\nDeadline: ${quote.deadline || "-"}\nIdea/reference: ${quote.idea || "-"}`)}`;
   const heroLines = settings.heroTitle.split("\n");
@@ -191,7 +196,7 @@ export default function Home() {
   const tier4Images = { 12: kitchenImg, 13: bathroomImg, 14: homeImg, 15: mountsImg, 16: gridfinityImg, 17: replacementImg, 18: bundleImg };
   const getTier4Image = (index) => tier4Images[index] || "";
   const activeMode = SHOP_MODES.find(m => m.id === shopMode) || SHOP_MODES[0];
-  const allProducts = [...products, ...(marketplaceProducts || []).map(mp => ({ t:1, e:"🛒", title: mp.name, desc: "Marketplace Item", price: "₹" + mp.price, tag: "Seller Product", image: mp.image }))];
+  const allProducts = [...products, ...(marketplaceProducts || []).map(mp => ({ t:1, e:"🛒", title: mp.name, desc: "Marketplace Item", price: "₹" + mp.price, tag: "Seller Product", image: mp.image, sellerId: mp.sellerId, id: mp.id }))];
   const visibleProducts = activeMode.id === "all" ? allProducts : allProducts.filter(p => activeMode.titles.includes(p.title));
 
   const tierMeta = {
@@ -390,7 +395,7 @@ export default function Home() {
                       <span className="plS" style={{ fontSize:19, color:m.pc, fontWeight:800 }}>{p.price}</span>
                     </div>
                     <div className="plProductActions">
-                      <a className="plBtn" href={waLinkFor(p)} target="_blank" onClick={() => placeOrder({ name: p.title, price: p.price }, rushOrder)} style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>{rushOrder ? "🚀 Rush Order" : "Order"}</a>
+                      <a className="plBtn" href={waLinkFor(p, rushOrder)} target="_blank" onClick={() => placeOrder({ name: p.title, price: p.price, sellerId: p.sellerId, id: p.id }, rushOrder)} style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>{rushOrder ? "🚀 Rush Order" : "Order"}</a>
                       <button className="plGhost" onClick={() => scroll("process")} style={{ justifyContent:"center" }}>How</button>
                     </div>
                   </div>

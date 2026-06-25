@@ -61,9 +61,9 @@ export const GlobalProvider = ({ children }) => {
       makerId: null,
       isRush,
       splits: {
-        platform: finalPrice * 0.50, // 50% Platform
-        seller: finalPrice * 0.10,   // 10% Seller
-        maker: finalPrice * 0.40     // 40% Maker
+        platform: product.sellerId ? finalPrice * 0.50 : finalPrice * 0.60,
+        seller: product.sellerId ? finalPrice * 0.10 : 0,
+        maker: finalPrice * 0.40
       }
     }]);
   };
