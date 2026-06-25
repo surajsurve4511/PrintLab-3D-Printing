@@ -139,7 +139,38 @@ export default function Home() {
   const [confirmClear, setConfirmClear] = useState(false);
   const taps = useRef(0); const tapT = useRef(null); const fileRef = useRef(null);
 
+  const handleCheckout = (p) => {
+    const basePrice = parseInt(p.price.toString().replace(/[^0-9]/g, "")) || 1000;
+    const finalPrice = rushOrder ? basePrice * 1.5 : basePrice;
 
+    const options = {
+      key: "rzp_test_T5QwHW4MXbBHhB",
+      amount: finalPrice * 100,
+      currency: "INR",
+      name: "PrintLab Pune",
+      description: p.title || p.name,
+      image: "https://via.placeholder.com/150?text=PrintLab",
+      handler: function (response) {
+        placeOrder(p, rushOrder, response.razorpay_payment_id);
+        alert(`Payment Successful! Payment ID: ${response.razorpay_payment_id}. Your order has been placed.`);
+      },
+      prefill: {
+        name: user?.name || "Customer",
+        email: "customer@example.com",
+        contact: "9999999999"
+      },
+      theme: {
+        color: "#FF6B1A"
+      }
+    };
+    
+    if (window.Razorpay) {
+      const rzp1 = new window.Razorpay(options);
+      rzp1.open();
+    } else {
+      alert("Razorpay SDK not loaded. Please check your connection.");
+    }
+  };
 
   useEffect(() => {
     (async () => {
@@ -395,7 +426,7 @@ export default function Home() {
                       <span className="plS" style={{ fontSize:19, color:m.pc, fontWeight:800 }}>{p.price}</span>
                     </div>
                     <div className="plProductActions">
-                      <a className="plBtn" href={waLinkFor(p, rushOrder)} target="_blank" style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>{rushOrder ? "🚀 Rush Order" : "Order"}</a>
+                      <button className="plBtn" onClick={() => handleCheckout(p)} style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>{rushOrder ? "🚀 Rush Order" : "Order"}</button>
                       <button className="plGhost" onClick={() => scroll("process")} style={{ justifyContent:"center" }}>How</button>
                     </div>
                   </div>

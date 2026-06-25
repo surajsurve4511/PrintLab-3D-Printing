@@ -194,8 +194,11 @@ export default function AdminDashboard() {
                 <tr><td colSpan="6" style={{ padding: 32, textAlign: "center", color: "#555" }}>No orders yet.</td></tr>
               ) : orders.map(o => (
                 <tr key={o.id} style={{ borderBottom: "1px solid #222" }}>
-                  <td style={{ padding: "12px 8px", color: "#888", fontSize: 12 }}>{o.id}</td>
-                  <td style={{ padding: "12px 8px" }}>{o.product.name} {o.isRush && "🚀"}</td>
+                  <td style={{ padding: "12px 8px", color: "#888", fontSize: 12 }}>
+                    {o.id}
+                    {o.paymentId && <div style={{ color: "#5BC4FF", fontSize: 10, marginTop: 4 }}>Paid: {o.paymentId}</div>}
+                  </td>
+                  <td style={{ padding: "12px 8px" }}>{o.product?.name || o.product?.title} {o.isRush && "🚀"}</td>
                   <td style={{ padding: "12px 8px" }}>
                     <span style={{ 
                       background: o.status === "completed" ? "rgba(74,222,128,0.1)" : "rgba(255,184,0,0.1)", 

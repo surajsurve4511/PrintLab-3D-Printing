@@ -60,24 +60,32 @@ export const GlobalProvider = ({ children }) => {
     setMarketplaceProducts(prev => [...prev, { ...product, id: Date.now().toString(), sellerId: user.id }]);
   };
 
-  const placeOrder = (product, isRush) => {
-    // Parse base price (removing non-digits for calculation)
+  const placeOrder = (product, isRush, paymentId = null) => {
+    if (!product) return;
     const basePrice = parseInt(product.price.toString().replace(/[^0-9]/g, "")) || 1000;
     const finalPrice = isRush ? basePrice * 1.5 : basePrice;
+    
+    let platformCut = finalPrice * 0.50;
+    let makerCut = finalPrice * 0.40;
+    let sellerCut = finalPrice * 0.10;
 
-    setOrders(prev => [...prev, { 
-      id: Date.now().toString(), 
-      product: { ...product, price: finalPrice }, 
-      status: "pending", 
+    if (!product.sellerId || product.sellerId === "printlab") {
+      platformCut = finalPrice * 0.60;
+      sellerCut = 0;
+    }
+
+    const newOrder = {
+      id: "ORD" + Math.floor(Math.random() * 1000000),
+      product: { ...product, price: finalPrice },
+      isRush,
+      status: "pending",
       buyerId: user?.id || "guest",
       makerId: null,
-      isRush,
-      splits: {
-        platform: product.sellerId ? finalPrice * 0.50 : finalPrice * 0.60,
-        seller: product.sellerId ? finalPrice * 0.10 : 0,
-        maker: finalPrice * 0.40
-      }
-    }]);
+      paymentId,
+      splits: { platform: platformCut, maker: makerCut, seller: sellerCut }
+    };
+
+    setOrders(prev => [...prev, newOrder]);
   };
 
   const claimOrder = (orderId) => {

@@ -3,7 +3,7 @@ import { useGlobal } from "../context/GlobalState";
 import { PlusCircle, Tag, CheckCircle } from "lucide-react";
 
 export default function SellerDashboard() {
-  const { user, loginAs, marketplaceProducts, addProduct, sellers } = useGlobal();
+  const { user, loginAs, marketplaceProducts, addProduct, sellers, renewSubscription } = useGlobal();
   const [name, setName] = useState("");
   const [pin, setPin] = useState("");
   const [productName, setProductName] = useState("");
@@ -47,6 +47,34 @@ export default function SellerDashboard() {
   const isExpired = activeUser.subscriptionEnd ? Date.now() > activeUser.subscriptionEnd : false;
   const daysLeft = activeUser.subscriptionEnd ? Math.ceil((activeUser.subscriptionEnd - Date.now()) / (1000 * 60 * 60 * 24)) : 0;
 
+  const handleRenew = () => {
+    const options = {
+      key: "rzp_test_T5QwHW4MXbBHhB",
+      amount: 499 * 100, // ₹499 in paise
+      currency: "INR",
+      name: "PrintLab Pune",
+      description: "Seller Subscription Renewal (30 Days)",
+      image: "https://via.placeholder.com/150?text=PrintLab",
+      handler: function (response) {
+        renewSubscription(user.id);
+        alert(`Payment Successful! Payment ID: ${response.razorpay_payment_id}. Your account has been unlocked for 30 days.`);
+      },
+      prefill: {
+        name: activeUser.name,
+        contact: "9999999999"
+      },
+      theme: {
+        color: "#5BC4FF"
+      }
+    };
+    if (window.Razorpay) {
+      const rzp1 = new window.Razorpay(options);
+      rzp1.open();
+    } else {
+      alert("Razorpay SDK not loaded. Please check your connection.");
+    }
+  };
+
   const handleAddProduct = () => {
     if(!productName || !price) return;
     addProduct({ name: productName, price, image: imageUrl || "https://via.placeholder.com/300?text=3D+Model" });
@@ -81,7 +109,7 @@ export default function SellerDashboard() {
         <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.4)", color: "#ef4444", padding: "16px 24px", borderRadius: 12, marginBottom: 32 }}>
           <h3 className="plB" style={{ marginBottom: 8 }}>Subscription Expired</h3>
           <p style={{ fontSize: 14, marginBottom: 16 }}>Your seller subscription has expired. Please renew your plan (₹499/month) to continue listing and selling products on the PrintLab marketplace.</p>
-          <a className="plBtn" href={`https://wa.me/919999999999?text=Hi! I need to renew my Seller Subscription for Store: ${activeUser.name}`} target="_blank" rel="noreferrer" style={{ display: "inline-flex", background: "#ef4444", color: "#000" }}>Renew via WhatsApp</a>
+          <button className="plBtn" onClick={handleRenew} style={{ display: "inline-flex", background: "#ef4444", color: "#000" }}>Renew Plan (₹499)</button>
         </div>
       )}
 
