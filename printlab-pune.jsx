@@ -395,7 +395,7 @@ export default function Home() {
                       <span className="plS" style={{ fontSize:19, color:m.pc, fontWeight:800 }}>{p.price}</span>
                     </div>
                     <div className="plProductActions">
-                      <a className="plBtn" href={waLinkFor(p, rushOrder)} target="_blank" onClick={() => placeOrder({ name: p.title, price: p.price, sellerId: p.sellerId, id: p.id }, rushOrder)} style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>{rushOrder ? "🚀 Rush Order" : "Order"}</a>
+                      <a className="plBtn" href={waLinkFor(p, rushOrder)} target="_blank" style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>{rushOrder ? "🚀 Rush Order" : "Order"}</a>
                       <button className="plGhost" onClick={() => scroll("process")} style={{ justifyContent:"center" }}>How</button>
                     </div>
                   </div>

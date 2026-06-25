@@ -5,6 +5,7 @@ import { PlusCircle, Tag, CheckCircle } from "lucide-react";
 export default function SellerDashboard() {
   const { user, loginAs, marketplaceProducts, addProduct, sellers } = useGlobal();
   const [name, setName] = useState("");
+  const [pin, setPin] = useState("");
   const [productName, setProductName] = useState("");
   const [price, setPrice] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -23,9 +24,19 @@ export default function SellerDashboard() {
             onChange={(e) => setName(e.target.value)} 
             style={{ marginBottom: 16 }}
           />
+          <input 
+            className="plInp" 
+            placeholder="4-Digit PIN" 
+            type="password"
+            maxLength={4}
+            value={pin} 
+            onChange={(e) => setPin(e.target.value)} 
+            style={{ marginBottom: 16 }}
+          />
           <button className="plBtn" style={{ width: "100%", justifyContent: "center" }} onClick={() => {
-            if(name.trim()) loginAs(name, "seller");
-          }}>Create Seller ID</button>
+            if(name.trim() && pin.trim().length === 4) loginAs(name, "seller", pin);
+            else alert("Please enter your name and a 4-digit PIN.");
+          }}>Create / Login Seller ID</button>
         </div>
       </div>
     );

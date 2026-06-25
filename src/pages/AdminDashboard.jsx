@@ -3,10 +3,16 @@ import { useGlobal } from "../context/GlobalState";
 import { ShieldCheck, UserCheck, CheckCircle, Trash2, Ban, Banknote, ListOrdered, Box, Activity } from "lucide-react";
 
 export default function AdminDashboard() {
-  const { user, loginAs, makers, sellers, orders, marketplaceProducts, approveMaker, removeProduct, banUser, markPaid } = useGlobal();
+  const { user, loginAs, makers, sellers, orders, marketplaceProducts, approveMaker, removeProduct, banUser, markPaid, placeOrder } = useGlobal();
   const [password, setPassword] = useState("");
   const [error, setError] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
+
+  // Orders State
+  const [orderProductName, setOrderProductName] = useState("");
+  const [orderPrice, setOrderPrice] = useState("");
+  const [orderSellerId, setOrderSellerId] = useState("");
+  const [orderIsRush, setOrderIsRush] = useState(false);
 
   if (!user || user.role !== "admin") {
     return (
@@ -144,6 +150,34 @@ export default function AdminDashboard() {
       {activeTab === "orders" && (
         <div className="plCard">
           <h2 className="plB" style={{ color: "#fff", marginBottom: 24 }}>Orders Ledger</h2>
+          
+          <div style={{ background: "#121212", padding: 20, borderRadius: 8, marginBottom: 24, border: "1px solid rgba(255,255,255,0.1)" }}>
+            <h3 style={{ color: "#fff", marginBottom: 16 }}>Dispatch New Order</h3>
+            <p style={{ color: "#888", fontSize: 12, marginBottom: 16 }}>Use this to dispatch an order to Makers after payment is verified via WhatsApp.</p>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+              <input className="plInp" placeholder="Product Name" value={orderProductName} onChange={e => setOrderProductName(e.target.value)} style={{ flex: 1, minWidth: 200 }} />
+              <input className="plInp" placeholder="Price (₹)" type="number" value={orderPrice} onChange={e => setOrderPrice(e.target.value)} style={{ width: 120 }} />
+              <select className="plInp" value={orderSellerId} onChange={e => setOrderSellerId(e.target.value)} style={{ width: 200 }}>
+                <option value="">Official PrintLab Product</option>
+                {sellers.map(s => <option key={s.id} value={s.id}>{s.name} (Seller)</option>)}
+              </select>
+              <label style={{ display: "flex", alignItems: "center", gap: 8, color: "#fff", cursor: "pointer" }}>
+                <input type="checkbox" checked={orderIsRush} onChange={e => setOrderIsRush(e.target.checked)} />
+                🚀 Rush Order
+              </label>
+            </div>
+            <button className="plBtn" style={{ background: "#5BC4FF", color: "#000" }} onClick={() => {
+              if (orderProductName && orderPrice) {
+                placeOrder({ name: orderProductName, price: orderPrice, sellerId: orderSellerId || null }, orderIsRush);
+                setOrderProductName("");
+                setOrderPrice("");
+                setOrderSellerId("");
+                setOrderIsRush(false);
+                alert("Order Dispatched!");
+              }
+            }}>Dispatch to Makers</button>
+          </div>
+
           <table style={{ width: "100%", borderCollapse: "collapse", color: "#EDEDED", fontSize: 14 }}>
             <thead>
               <tr style={{ borderBottom: "1px solid #333", textAlign: "left", color: "#888" }}>

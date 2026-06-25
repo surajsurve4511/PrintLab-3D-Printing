@@ -5,6 +5,7 @@ import { Printer, Settings, CheckCircle, Package } from "lucide-react";
 export default function MakerDashboard() {
   const { user, loginAs, orders, claimOrder, completeOrder, makers, submitTestPrint } = useGlobal();
   const [name, setName] = useState("");
+  const [pin, setPin] = useState("");
   const [printerType, setPrinterType] = useState("FDM (PLA/PETG)");
 
   if (!user || user.role !== "maker") {
@@ -20,14 +21,24 @@ export default function MakerDashboard() {
             onChange={(e) => setName(e.target.value)} 
             style={{ marginBottom: 16 }}
           />
+          <input 
+            className="plInp" 
+            placeholder="4-Digit PIN" 
+            type="password"
+            maxLength={4}
+            value={pin} 
+            onChange={(e) => setPin(e.target.value)} 
+            style={{ marginBottom: 16 }}
+          />
           <select className="plInp" value={printerType} onChange={e => setPrinterType(e.target.value)} style={{ marginBottom: 16 }}>
             <option>FDM (PLA/PETG)</option>
             <option>Resin (SLA/DLP)</option>
             <option>Both FDM & Resin</option>
           </select>
           <button className="plBtn" style={{ width: "100%", justifyContent: "center", background: "#5BC4FF", color: "#000" }} onClick={() => {
-            if(name.trim()) loginAs(name, "maker");
-          }}>Join as Maker</button>
+            if(name.trim() && pin.trim().length === 4) loginAs(name, "maker", pin);
+            else alert("Please enter your name and a 4-digit PIN.");
+          }}>Join / Login as Maker</button>
         </div>
       </div>
     );

@@ -24,22 +24,33 @@ export const GlobalProvider = ({ children }) => {
     storage.set("pl_marketplace", marketplaceProducts);
   }, [user, sellers, makers, orders, marketplaceProducts]);
 
-  const loginAs = (name, role) => {
+  const loginAs = (name, role, pin) => {
+    let existing = null;
+    if (role === "seller") existing = sellers.find(s => s.name === name);
+    if (role === "maker") existing = makers.find(m => m.name === name);
+
+    if (existing) {
+      if (existing.pin !== pin) {
+        alert("Incorrect PIN.");
+        return;
+      }
+      setUser(existing);
+      return;
+    }
+
     const newUser = { 
       id: Date.now().toString(), 
       name, 
       role, 
+      pin,
       status: role === "maker" ? "pending" : "active",
       testPrintImage: null,
       rating: 5.0,
       earnings: 0
     };
     setUser(newUser);
-    if (role === "seller") {
-      setSellers(prev => [...prev.filter(s => s.name !== name), newUser]);
-    } else if (role === "maker") {
-      setMakers(prev => [...prev.filter(m => m.name !== name), newUser]);
-    }
+    if (role === "seller") setSellers(prev => [...prev, newUser]);
+    if (role === "maker") setMakers(prev => [...prev, newUser]);
   };
 
   const logout = () => setUser(null);
@@ -69,21 +80,22 @@ export const GlobalProvider = ({ children }) => {
   };
 
   const claimOrder = (orderId) => {
-    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: "printing", makerId: user.id } : o));
+    setOrders(prev => prev.map(o => o.id === orderId && o.status === "pending" ? { ...o, status: "printing", makerId: user.id } : o));
   };
 
   const completeOrder = (orderId) => {
     setOrders(prev => {
       const order = prev.find(o => o.id === orderId);
-      if (order && order.makerId) {
+      if (order && order.makerId && order.status !== "completed") {
         // Add earnings to maker
         setMakers(makersPrev => makersPrev.map(m => m.id === order.makerId ? { ...m, earnings: (m.earnings || 0) + order.splits.maker } : m));
         // Add earnings to seller if it's a seller product
         if (order.product.sellerId) {
           setSellers(sellersPrev => sellersPrev.map(s => s.id === order.product.sellerId ? { ...s, earnings: (s.earnings || 0) + order.splits.seller } : s));
         }
+        return prev.map(o => o.id === orderId ? { ...o, status: "completed" } : o);
       }
-      return prev.map(o => o.id === orderId ? { ...o, status: "completed" } : o);
+      return prev;
     });
   };
 
