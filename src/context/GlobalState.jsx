@@ -97,11 +97,27 @@ export const GlobalProvider = ({ children }) => {
     setUser(prev => ({ ...prev, testPrintImage: imageUrl }));
   };
 
+  // ADMIN ACTIONS
+  const removeProduct = (productId) => {
+    setMarketplaceProducts(prev => prev.filter(p => p.id !== productId));
+  };
+
+  const banUser = (userId, role) => {
+    if (role === "maker") setMakers(prev => prev.filter(m => m.id !== userId));
+    if (role === "seller") setSellers(prev => prev.filter(s => s.id !== userId));
+  };
+
+  const markPaid = (userId, role) => {
+    if (role === "maker") setMakers(prev => prev.map(m => m.id === userId ? { ...m, earnings: 0 } : m));
+    if (role === "seller") setSellers(prev => prev.map(s => s.id === userId ? { ...s, earnings: 0 } : s));
+  };
+
   return (
     <GlobalContext.Provider value={{
       user, loginAs, logout,
       sellers, makers, orders, marketplaceProducts,
-      addProduct, placeOrder, claimOrder, completeOrder, approveMaker, submitTestPrint
+      addProduct, placeOrder, claimOrder, completeOrder, approveMaker, submitTestPrint,
+      removeProduct, banUser, markPaid
     }}>
       {children}
     </GlobalContext.Provider>
