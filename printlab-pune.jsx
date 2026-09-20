@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import { Link } from "react-router-dom";
 import { useGlobal } from "./src/context/GlobalState";
 import heroImage from "./src/assets/printlab-hero.png";
@@ -12,7 +12,8 @@ import replacementImg from "./src/assets/replacement-parts.png";
 import bundleImg from "./src/assets/bundle-packs.png";
 
 const WA = "919766966511";
-const ADMIN_PASS = "printlab2024";
+const ADMIN_PASS = import.meta.env.VITE_ADMIN_PASS || "printlab2024";
+const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY || "rzp_test_T5QwHW4MXbBHhB";
 const CATS = ["AI Photo Figures","Anime & Manga","Pet Statues","Meme Figures","Cricket / Sports","Festival & Religious","Wedding Keepsakes","Gaming Merch","Creator Props","Corporate Gifting","Home Décor","Education & STEM","Kitchen Organization","Bathroom Accessories","Home Organization","Functional Items","Modular Storage","Replacement Parts"];
 
 const DEFAULT_PRODUCTS = [
@@ -107,57 +108,76 @@ const DEFAULT_SETTINGS = {
   quoteNote: "Tell us the idea, size, deadline, and reference style. Personalised designs need extra modelling and finishing time, so premium custom work is quoted separately.",
 };
 
-const storage = {
-  async get(key) {
-    if (window.storage?.get) return window.storage.get(key);
-    const value = window.localStorage.getItem(key);
-    return value ? { value } : null;
-  },
-  async set(key, value) {
-    if (window.storage?.set) return window.storage.set(key, value);
-    window.localStorage.setItem(key, value);
-    return null;
-  },
-};
+// storage moved to GlobalState
 
 export default function Home() {
-  const { user, logout, marketplaceProducts, placeOrder } = useGlobal();
+  const { user, logout, marketplaceProducts, placeOrder, validateOrder, sellers, orders, officialProducts, setOfficialProducts, galleryPrints, setGalleryPrints, appSettings, setAppSettings } = useGlobal();
   const [screen, setScreen] = useState("site");
   const [rushOrder, setRushOrder] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [pw, setPw] = useState("");
   const [pwErr, setPwErr] = useState(false);
-  const [prints, setPrints] = useState([]);
-  const [products, setProducts] = useState(DEFAULT_PRODUCTS);
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  const [shopMode, setShopMode] = useState("all");
-  const [galleryLoading, setGalleryLoading] = useState(true);
+
   const [form, setForm] = useState({ name:"", cat:CATS[0], desc:"", img:"" });
   const [quote, setQuote] = useState({ name:"", phone:"", category:CATS[0], size:"", deadline:"", idea:"" });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [checkoutProduct, setCheckoutProduct] = useState(null);
+  const [buyerName, setBuyerName] = useState("");
+  const [buyerPhone, setBuyerPhone] = useState("");
+  const [buyerAddress, setBuyerAddress] = useState("");
+  const [buyerPincode, setBuyerPincode] = useState("");
+  const [orderSuccess, setOrderSuccess] = useState(null);
+  const [trackOrderId, setTrackOrderId] = useState("");
   const taps = useRef(0); const tapT = useRef(null); const fileRef = useRef(null);
 
+  // Parse price from a string like "₹800–₹2,000" → extract first number
+  const parsePrice = (priceInput) => {
+    if (typeof priceInput === "number") return priceInput;
+    const str = priceInput?.toString() || "1000";
+    const match = str.match(/[\d,]+/);
+    return match ? parseInt(match[0].replace(/,/g, ""), 10) : 1000;
+  };
+
   const handleCheckout = (p) => {
-    const basePrice = parseInt(p.price.toString().replace(/[^0-9]/g, "")) || 1000;
-    const finalPrice = rushOrder ? basePrice * 1.5 : basePrice;
+    const val = validateOrder(p);
+    if (!val.success) {
+      alert(`Cannot proceed: ${val.error}`);
+      return;
+    }
+    setCheckoutProduct(p);
+  };
+
+  const confirmCheckout = () => {
+    if (!buyerName.trim() || !buyerPhone.trim() || !buyerAddress.trim()) {
+      alert("Please fill in your name, phone number, and delivery address.");
+      return;
+    }
+    const p = checkoutProduct;
+    const basePrice = parsePrice(p.price);
+    const finalPrice = rushOrder ? Math.round(basePrice * 1.5) : basePrice;
+    const buyerInfo = { name: buyerName, phone: buyerPhone, address: buyerAddress + (buyerPincode ? `, PIN: ${buyerPincode}` : "") };
 
     const options = {
-      key: "rzp_test_T5QwHW4MXbBHhB",
+      key: RAZORPAY_KEY,
       amount: finalPrice * 100,
       currency: "INR",
       name: "PrintLab Pune",
       description: p.title || p.name,
-      image: "https://via.placeholder.com/150?text=PrintLab",
       handler: function (response) {
-        placeOrder(p, rushOrder, response.razorpay_payment_id);
-        alert(`Payment Successful! Payment ID: ${response.razorpay_payment_id}. Your order has been placed.`);
+        const result = placeOrder(p, rushOrder, response.razorpay_payment_id, buyerInfo);
+        if (result?.success) {
+          setOrderSuccess({ orderId: result.orderId, paymentId: response.razorpay_payment_id });
+          setCheckoutProduct(null);
+          setBuyerName(""); setBuyerPhone(""); setBuyerAddress(""); setBuyerPincode("");
+        } else {
+          alert(`Payment received but order creation failed: ${result?.error || "Unknown error"}. Contact us on WhatsApp with payment ID: ${response.razorpay_payment_id}`);
+        }
       },
       prefill: {
-        name: user?.name || "Customer",
-        email: "customer@example.com",
-        contact: "9999999999"
+        name: buyerName,
+        contact: buyerPhone
       },
       theme: {
         color: "#FF6B1A"
@@ -172,33 +192,15 @@ export default function Home() {
     }
   };
 
-  useEffect(() => {
-    (async () => {
-      setGalleryLoading(true);
-      try {
-        const r = await storage.get("pl_v1");
-        const pr = await storage.get("pl_products_v1");
-        const st = await storage.get("pl_settings_v1");
-        setPrints(r ? JSON.parse(r.value) : []);
-        setProducts(pr ? JSON.parse(pr.value) : DEFAULT_PRODUCTS);
-        setSettings(st ? { ...DEFAULT_SETTINGS, ...JSON.parse(st.value) } : DEFAULT_SETTINGS);
-      } catch {
-        setPrints([]);
-        setProducts(DEFAULT_PRODUCTS);
-        setSettings(DEFAULT_SETTINGS);
-      }
-      setGalleryLoading(false);
-    })();
-  }, []);
-
-  const save = async (arr) => { try { await storage.set("pl_v1", JSON.stringify(arr)); setPrints(arr); } catch(e) { console.error(e); } };
-  const saveProducts = async (arr) => { try { await storage.set("pl_products_v1", JSON.stringify(arr)); setProducts(arr); } catch(e) { console.error(e); } };
-  const saveSettings = async (obj) => { const next = { ...settings, ...obj }; try { await storage.set("pl_settings_v1", JSON.stringify(next)); setSettings(next); } catch(e) { console.error(e); } };
+  const [shopModeState, setShopMode] = useState("all");
+  const save = async (arr) => { setGalleryPrints(arr); };
+  const saveProducts = async (arr) => { setOfficialProducts(arr); };
+  const saveSettings = async (obj) => { setAppSettings({ ...appSettings, ...obj }); };
 
   const addPrint = async () => {
     if (!form.name || !form.img) return;
     setSaving(true);
-    await save([...prints, { id: Date.now().toString(), name:form.name, cat:form.cat, desc:form.desc, img:form.img, at: new Date().toISOString() }]);
+    await save([...galleryPrints, { id: Date.now().toString(), name:form.name, cat:form.cat, desc:form.desc, img:form.img, at: new Date().toISOString() }]);
     setForm({ name:"", cat:CATS[0], desc:"", img:"" });
     setSaving(false); setSaved(true); setTimeout(() => setSaved(false), 3000);
   };
@@ -212,23 +214,30 @@ export default function Home() {
   const logoTap = () => { taps.current++; clearTimeout(tapT.current); tapT.current = setTimeout(() => { taps.current = 0; }, 1800); if (taps.current >= 5) { taps.current = 0; setScreen("admin"); } };
   const login = () => { if (pw === ADMIN_PASS) { setAuthed(true); setPwErr(false); } else { setPwErr(true); } };
   const scroll = (id) => document.getElementById(id)?.scrollIntoView({ behavior:"smooth" });
-  const waNumber = (settings.whatsapp || WA).replace(/\D/g, "");
+  const waNumber = (appSettings.whatsapp || WA).replace(/\D/g, "");
   const waLink = `https://wa.me/${waNumber}?text=Hi%20PrintLab%20Pune!%20I'd%20like%20to%20order%20a%20custom%203D%20print.`;
   const waLinkFor = (product, isRush) => {
-    const pStr = product.price ? product.price.toString().replace(/[^0-9]/g, "") : "1000";
-    const baseP = parseInt(pStr) || 1000;
-    const finalP = isRush ? baseP * 1.5 : baseP;
+    const baseP = parsePrice(product.price);
+    const finalP = isRush ? Math.round(baseP * 1.5) : baseP;
     return `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi PrintLab Pune! I want to order: ${product.title}.\nBudget range seen on site: ₹${finalP} ${isRush ? "(RUSH ORDER)" : ""}\nSize:\nQuantity:\nColour/style:\nDeadline:\nReference photo/link:`)}`;
   };
   const waText = (text) => `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`;
   const quoteLink = `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hi PrintLab Pune! I want a custom 3D print.\nName: ${quote.name || "-"}\nPhone: ${quote.phone || "-"}\nCategory: ${quote.category}\nSize: ${quote.size || "-"}\nDeadline: ${quote.deadline || "-"}\nIdea/reference: ${quote.idea || "-"}`)}`;
-  const heroLines = settings.heroTitle.split("\n");
   const imgPos = (i) => `${(i % 4) * 33.333}% ${Math.floor(i / 4) * 50}%`;
   const tier4Images = { 12: kitchenImg, 13: bathroomImg, 14: homeImg, 15: mountsImg, 16: gridfinityImg, 17: replacementImg, 18: bundleImg };
   const getTier4Image = (index) => tier4Images[index] || "";
-  const activeMode = SHOP_MODES.find(m => m.id === shopMode) || SHOP_MODES[0];
-  const allProducts = [...products, ...(marketplaceProducts || []).map(mp => ({ t:1, e:"🛒", title: mp.name, desc: "Marketplace Item", price: "₹" + mp.price, tag: "Seller Product", image: mp.image, sellerId: mp.sellerId, id: mp.id }))];
-  const visibleProducts = activeMode.id === "all" ? allProducts : allProducts.filter(p => activeMode.titles.includes(p.title));
+  
+  const validMarketplaceProducts = (marketplaceProducts || []).filter(mp => {
+    const seller = sellers.find(s => s.id === mp.sellerId);
+    if (!seller) return false;
+    if (seller.status === "banned") return false;
+    if (seller.subscriptionEnd && Date.now() > seller.subscriptionEnd) return false;
+    if (mp.approvalStatus && mp.approvalStatus !== "approved") return false;
+    return true;
+  });
+  const allProducts = [...(officialProducts || []), ...validMarketplaceProducts.map(mp => ({ t:1, e:"🛒", title: mp.name, desc: "Marketplace Item", price: "₹" + mp.price, tag: "Seller Product", image: mp.image, sellerId: mp.sellerId, id: mp.id }))];
+  const cats = Array.from(new Set(allProducts.map(p => p.tag)));
+  const visibleProducts = shopModeState === "all" ? allProducts : allProducts.filter(p => p.tag === shopModeState);
 
   const tierMeta = {
     1: { label:"🔥 Tier 1 — Hot Right Now", pc:"#FF6B1A", bg:"rgba(255,107,26,.1)", bd:"rgba(255,107,26,.22)" },
@@ -243,21 +252,21 @@ export default function Home() {
   if (screen === "site") return (
     <div className="plGrid" style={{ background:"#0A0A0A", minHeight:"100vh" }}>
 
-
-
       {/* HERO */}
       <section className="plHero">
         <div className="plHeroIn">
           <div className="plHeroCopy">
             <div style={{ display:"inline-flex", alignItems:"center", gap:8, background:"rgba(255,107,26,.1)", border:"1px solid rgba(255,107,26,.28)", borderRadius:100, padding:"7px 16px", marginBottom:26 }}>
               <span className="plDot" />
-              <span className="plB" style={{ fontSize:12, color:"#FFB08A", letterSpacing:1, fontWeight:700 }}>{settings.heroLabel}</span>
+              <span className="plB" style={{ fontSize:12, color:"#FFB08A", letterSpacing:1, fontWeight:700 }}>{appSettings.heroLabel}</span>
             </div>
-            <h1 className="plD" style={{ fontSize:"clamp(58px,8vw,104px)", lineHeight:1.02, color:"#F5F5F5", marginBottom:24, letterSpacing:1, textShadow:"0 0 80px rgba(255,107,26,.25)" }}>
-              {heroLines.map((line, i) => <span key={`${line}-${i}`}>{i === 1 ? <span style={{ color:"#FF6B1A" }}>{line}</span> : line}{i < heroLines.length - 1 && <br/>}</span>)}
+            <h1 className="plD" style={{ fontSize:"clamp(42px,7vw,92px)", color:"#EDEDED", lineHeight:0.9, letterSpacing:-2, marginBottom:16 }}>
+              {appSettings.heroTitle.split('\n').map((line, i) => (
+                <Fragment key={i}>{line}<br/></Fragment>
+              ))}
             </h1>
-            <p className="plB" style={{ fontSize:18, color:"#C9C9C9", lineHeight:1.8, marginBottom:32, maxWidth:600 }}>
-              {settings.heroCopy}
+            <p className="plB" style={{ fontSize:"clamp(14px,2vw,16px)", color:"#777", lineHeight:1.8, marginBottom:32, maxWidth:520 }}>
+              {appSettings.heroCopy}
             </p>
             <div style={{ display:"flex", gap:14, flexWrap:"wrap" }}>
               <a className="plBtn" href={waLink} target="_blank" style={{ fontSize:15, padding:"14px 28px" }}>💬 Start Your Order</a>
@@ -274,7 +283,7 @@ export default function Home() {
             <div className="plB" style={{ fontSize:22, color:"#EDEDED", fontWeight:700, marginBottom:8 }}>What are you printing?</div>
             <p className="plB" style={{ color:"#888", fontSize:13, lineHeight:1.7, marginBottom:18 }}>Pick a trending category and send the order brief straight to WhatsApp.</p>
             <div style={{ display:"grid", gap:9 }}>
-              {products.slice(0,4).map(p => (
+              {officialProducts.slice(0,4).map(p => (
                 <a key={p.title} href={waLinkFor(p)} target="_blank" className="plGhost" style={{ justifyContent:"space-between" }}>
                   <span>{p.e} {p.title}</span>
                   <span style={{ color:"#FF6B1A" }}>{p.price}</span>
@@ -361,7 +370,7 @@ export default function Home() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", width: "100%", flexWrap: "wrap", gap: 16 }}>
             <div>
               <span className="plD" style={{ fontSize:10, color:"#FF6B1A", letterSpacing:4 }}>SHOP THE TREND</span>
-              <h2 className="plD" style={{ fontSize:"clamp(28px,4vw,48px)", color:"#EDEDED", marginTop:12, marginBottom:10 }}>{activeMode.id === "all" ? "12 Products." : activeMode.label} <span style={{ color:"#FF6B1A" }}>Ready to Order.</span></h2>
+              <h2 className="plD" style={{ fontSize:"clamp(28px,4vw,48px)", color:"#EDEDED", marginTop:12, marginBottom:10 }}>Ready to Order.</h2>
               <p className="plB" style={{ color:"#777", fontSize:15, maxWidth:620, lineHeight:1.7 }}>Filter by shopping mood, then tap any product to open WhatsApp with a ready order brief.</p>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-end" }}>
@@ -382,59 +391,33 @@ export default function Home() {
           </div>
         </div>
         <div className="plFilterRail" aria-label="Shop filters">
-          {SHOP_MODES.map(mode => (
-            <button key={mode.id} className={`plFilter ${shopMode === mode.id ? "isActive" : ""}`} onClick={() => setShopMode(mode.id)}>
-              {mode.label}
-            </button>
+          <button className={shopModeState === "all" ? "plBtn" : "plGhost"} onClick={() => setShopMode("all")}>All</button>
+          {cats.map(c => (
+            <button key={c} className={shopModeState === c ? "plBtn" : "plGhost"} onClick={() => setShopMode(c)}>{c}</button>
           ))}
         </div>
         <div className="plOrderHint">
           {ORDER_HINTS.map((hint, i) => <div key={hint}><b>{String(i + 1).padStart(2,"0")}</b>{hint}</div>)}
         </div>
-        {[1,2,3,4].map(tier => {
-          const m = tierMeta[tier];
-          const tierProducts = visibleProducts.filter(p => p.t === tier);
-          if (tierProducts.length === 0) return null;
-          return (
-            <div key={tier} style={{ marginBottom:48 }}>
-              <div style={{ display:"inline-flex", alignItems:"center", gap:6, background:m.bg, border:`1px solid ${m.bd}`, borderRadius:100, padding:"5px 14px", marginBottom:20 }}>
-                <span className="plB" style={{ fontSize:11, color:m.pc, fontWeight:700, letterSpacing:.5 }}>{m.label}</span>
+        <div className="plProductGrid">
+          {visibleProducts.map((p, i) => (
+            <div key={p.title || p.id} className="plCard">
+              <div className="plProductImage" style={{ background: p.image ? `url(${p.image})` : "#222", backgroundSize: "cover", backgroundPosition: "center" }} />
+              <div style={{ display:"flex", justifyContent:"space-between", gap:12, alignItems:"flex-start", marginBottom:14 }}>
+                <span className="plB" style={{ background:"rgba(255,107,26,0.1)", color:"#FF6B1A", border:"1px solid rgba(255,107,26,0.2)", padding:"4px 10px", borderRadius:100, fontSize:11, whiteSpace:"nowrap" }}>{p.tag}</span>
               </div>
-              <div className="plProductGrid">
-                {tierProducts.map((p, idx) => {
-                  const absoluteIndex = products.findIndex(item => item.title === p.title);
-                  const productIndex = absoluteIndex >= 0 ? absoluteIndex : idx;
-                  return (
-                  <div key={p.title} className="plCard">
-                    <div className="plProductImage" style={
-                      productIndex >= 12
-                        ? { backgroundImage: `linear-gradient(180deg,transparent,rgba(0,0,0,.12)),url(${getTier4Image(productIndex)})`, backgroundSize: "cover", backgroundPosition: "center" }
-                        : { backgroundPosition:imgPos(productIndex) }
-                    } />
-                    <div style={{ display:"flex", justifyContent:"space-between", gap:12, alignItems:"flex-start", marginBottom:14 }}>
-                      <div className="plD" style={{ minWidth:62, height:34, borderRadius:8, background:m.bg, border:`1px solid ${m.bd}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, color:m.pc, letterSpacing:1.5 }}>PL-{String(productIndex + 1).padStart(2,"0")}</div>
-                      <span className="plB" style={{ background:m.bg, color:m.pc, border:`1px solid ${m.bd}`, padding:"4px 10px", borderRadius:100, fontSize:11, whiteSpace:"nowrap" }}>{p.tag}</span>
-                    </div>
-                    <div className="plB" style={{ fontWeight:800, fontSize:17, color:"#EDEDED", marginBottom:8 }}>{p.title}</div>
-                    <p className="plB" style={{ fontSize:13, color:"#777", lineHeight:1.8, marginBottom:18 }}>{p.desc}</p>
-                    <div className="plSpecRow">
-                      <span className="plSpec">{PRODUCT_SIGNALS[productIndex]}</span>
-                      <span className="plSpec">Preview first</span>
-                    </div>
-                    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:2 }}>
-                      <span className="plB" style={{ color:"#555", fontSize:11, textTransform:"uppercase", letterSpacing:1 }}>Starting range</span>
-                      <span className="plS" style={{ fontSize:19, color:m.pc, fontWeight:800 }}>{p.price}</span>
-                    </div>
-                    <div className="plProductActions">
-                      <button className="plBtn" onClick={() => handleCheckout(p)} style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>{rushOrder ? "🚀 Rush Order" : "Order"}</button>
-                      <button className="plGhost" onClick={() => scroll("process")} style={{ justifyContent:"center" }}>How</button>
-                    </div>
-                  </div>
-                )})}
+              <div className="plB" style={{ fontWeight:800, fontSize:17, color:"#EDEDED", marginBottom:8 }}>{p.title}</div>
+              <p className="plB" style={{ fontSize:13, color:"#777", lineHeight:1.8, marginBottom:18 }}>{p.desc}</p>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:2 }}>
+                <span className="plB" style={{ color:"#555", fontSize:11, textTransform:"uppercase", letterSpacing:1 }}>Starting range</span>
+                <span className="plS" style={{ fontSize:19, color:"#FF6B1A", fontWeight:800 }}>{p.price}</span>
+              </div>
+              <div className="plProductActions">
+                <button className="plBtn" onClick={() => handleCheckout(p)} style={{ flex:1, justifyContent:"center", padding:"11px 13px" }}>{rushOrder ? "🚀 Rush Order" : "Order"}</button>
               </div>
             </div>
-          );
-        })}
+          ))}
+        </div>
         </div>
       </section>
 
@@ -514,7 +497,7 @@ export default function Home() {
             <div>
               <span className="plD" style={{ fontSize:10, color:"#FF6B1A", letterSpacing:4 }}>CUSTOM PRINTS</span>
               <h2 className="plD" style={{ fontSize:"clamp(28px,4vw,48px)", color:"#EDEDED", marginTop:12, marginBottom:16 }}>Got a Weird Idea? <span style={{ color:"#FF6B1A" }}>Send It.</span></h2>
-              <p className="plB" style={{ color:"#888", fontSize:15, lineHeight:1.8, marginBottom:22 }}>{settings.quoteNote}</p>
+              <p className="plB" style={{ color:"#888", fontSize:15, lineHeight:1.8, marginBottom:22 }}>{appSettings.quoteNote}</p>
               <div style={{ display:"grid", gap:12 }}>
                 {["Reference photo or sketch helps", "Size and deadline decide the quote", "We confirm feasibility before printing"].map(x => (
                   <div key={x} className="plGhost" style={{ justifyContent:"flex-start", cursor:"default" }}>✓ {x}</div>
@@ -548,22 +531,24 @@ export default function Home() {
           </div>
           <a className="plBtn" href={waLink} target="_blank">Order Yours →</a>
         </div>
-        {galleryLoading ? (
-          <div style={{ textAlign:"center", padding:"80px 0" }}><div className="plB" style={{ color:"#555", fontSize:15 }}>Loading gallery...</div></div>
-        ) : prints.length === 0 ? (
+        {galleryPrints.length === 0 ? (
           <div style={{ textAlign:"center", padding:"80px 20px", border:"1px dashed rgba(255,107,26,.14)", borderRadius:16 }}>
             <div style={{ fontSize:52, marginBottom:16 }}>🖨</div>
             <div className="plB" style={{ fontSize:18, color:"#555", marginBottom:8 }}>Gallery warming up</div>
             <div className="plB" style={{ fontSize:14, color:"#3A3A3A" }}>First prints are on their way — check back soon.</div>
           </div>
         ) : (
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:14 }}>
-            {prints.map(p => (
-              <div key={p.id} className="plPC">
-                <img src={p.img} alt={p.name} onError={e => { e.target.src = ERR_IMG; }} />
-                <div className="plPCI">
-                  <div className="plB" style={{ fontSize:13, fontWeight:600, color:"#EDEDED", marginBottom:5 }}>{p.name}</div>
-                  <span className="plB" style={{ background:"rgba(255,107,26,.2)", color:"#FF6B1A", padding:"2px 9px", borderRadius:100, fontSize:10 }}>{p.cat}</span>
+          <div className="plGalleryGrid">
+            {galleryPrints.map(p => (
+              <div key={p.id} className="plCard" style={{ padding:10 }}>
+                <div style={{ position:"relative", background:"#1A1A1A", borderRadius:10, aspectRatio:"1/1", overflow:"hidden", marginBottom:14 }}>
+                  <img src={p.img} style={{ width:"100%", height:"100%", objectFit:"cover", filter:"contrast(1.1) saturate(1.1)" }} />
+                  <div style={{ position:"absolute", top:10, left:10, background:"rgba(0,0,0,0.8)", padding:"4px 10px", borderRadius:20, fontSize:11, fontWeight:700, color:"#EDEDED", backdropFilter:"blur(4px)" }}>{p.cat}</div>
+                </div>
+                <div style={{ padding:"0 6px 6px" }}>
+                  <div className="plB" style={{ fontSize:16, fontWeight:700, color:"#EDEDED", marginBottom:6 }}>{p.name}</div>
+                  <div className="plB" style={{ fontSize:13, color:"#666", lineHeight:1.6, marginBottom:14 }}>{p.desc}</div>
+                  <a className="plBtn" href={waText(`Hi PrintLab! I want to order this from your gallery: ${p.name}`)} target="_blank" style={{ width:"100%", justifyContent:"center" }}>Order This</a>
                 </div>
               </div>
             ))}
@@ -693,6 +678,51 @@ export default function Home() {
         <button className="plGhost" onClick={() => scroll("custom")}>Custom</button>
       </div>
 
+      {/* ORDER TRACKING */}
+      <section id="tracking" className="plSection">
+        <div className="plShell">
+          <span className="plD" style={{ fontSize:10, color:"#5BC4FF", letterSpacing:4 }}>ORDER STATUS</span>
+          <h2 className="plD" style={{ fontSize:"clamp(28px,4vw,48px)", color:"#EDEDED", marginTop:12, marginBottom:10 }}>Track Your <span style={{ color:"#5BC4FF" }}>Order.</span></h2>
+          <p className="plB" style={{ color:"#777", fontSize:15, maxWidth:620, lineHeight:1.7, marginBottom:28 }}>Enter your Order ID to check the current status of your order.</p>
+          <div style={{ display:"flex", gap:12, maxWidth:500, marginBottom:28 }}>
+            <input className="plInp" placeholder="Enter Order ID e.g. PL-1234567890" value={trackOrderId} onChange={e => setTrackOrderId(e.target.value)} style={{ flex:1 }} />
+            <button className="plBtn" onClick={() => { if (!trackOrderId.trim()) { alert("Please enter an Order ID."); } }} style={{ padding:"12px 24px", whiteSpace:"nowrap" }}>🔍 Track</button>
+          </div>
+          {trackOrderId.trim() && (() => {
+            const found = (orders || []).find(o => o.orderId === trackOrderId.trim() || o.id === trackOrderId.trim());
+            if (!found) return (
+              <div style={{ background:"#141414", border:"1px solid rgba(255,60,60,.2)", borderRadius:12, padding:"24px 28px", maxWidth:500 }}>
+                <div className="plB" style={{ fontSize:16, color:"#FF5050", marginBottom:6 }}>❌ Order Not Found</div>
+                <p className="plB" style={{ fontSize:13, color:"#777", lineHeight:1.7 }}>No order found with ID "{trackOrderId.trim()}". Please check the ID and try again.</p>
+              </div>
+            );
+            const statusColors = { pending:"#FFB800", confirmed:"#5BC4FF", printing:"#FF6B1A", printed:"#8CFFB8", shipped:"#5BC4FF", delivered:"#4DC878", cancelled:"#FF5050" };
+            const sc = statusColors[found.status] || "#888";
+            return (
+              <div style={{ background:"#141414", border:`1px solid ${sc}33`, borderRadius:16, padding:"28px 32px", maxWidth:560 }}>
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:18, flexWrap:"wrap", gap:12 }}>
+                  <div>
+                    <div className="plB" style={{ fontSize:11, color:"#555", textTransform:"uppercase", letterSpacing:1, marginBottom:4 }}>Order ID</div>
+                    <div className="plS" style={{ fontSize:22, color:"#EDEDED", fontWeight:800 }}>{found.orderId || found.id}</div>
+                  </div>
+                  <div style={{ background:`${sc}18`, border:`1px solid ${sc}40`, borderRadius:100, padding:"6px 18px" }}>
+                    <span className="plB" style={{ fontSize:13, color:sc, fontWeight:700, textTransform:"uppercase" }}>{found.status || "pending"}</span>
+                  </div>
+                </div>
+                <div style={{ display:"grid", gap:12 }}>
+                  {(found.product?.name || found.productName) && <div style={{ display:"flex", gap:8 }}><span className="plB" style={{ fontSize:13, color:"#555", minWidth:100 }}>Product:</span><span className="plB" style={{ fontSize:13, color:"#EDEDED" }}>{found.product?.name || found.productName}</span></div>}
+                  {found.buyerInfo?.name && <div style={{ display:"flex", gap:8 }}><span className="plB" style={{ fontSize:13, color:"#555", minWidth:100 }}>Name:</span><span className="plB" style={{ fontSize:13, color:"#EDEDED" }}>{found.buyerInfo.name}</span></div>}
+                  {found.buyerInfo?.phone && <div style={{ display:"flex", gap:8 }}><span className="plB" style={{ fontSize:13, color:"#555", minWidth:100 }}>Phone:</span><span className="plB" style={{ fontSize:13, color:"#EDEDED" }}>{found.buyerInfo.phone}</span></div>}
+                  {found.buyerInfo?.address && <div style={{ display:"flex", gap:8 }}><span className="plB" style={{ fontSize:13, color:"#555", minWidth:100 }}>Address:</span><span className="plB" style={{ fontSize:13, color:"#EDEDED" }}>{found.buyerInfo.address}</span></div>}
+                  {found.createdAt && <div style={{ display:"flex", gap:8 }}><span className="plB" style={{ fontSize:13, color:"#555", minWidth:100 }}>Ordered:</span><span className="plB" style={{ fontSize:13, color:"#EDEDED" }}>{new Date(found.createdAt).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" })}</span></div>}
+                  {found.updatedAt && <div style={{ display:"flex", gap:8 }}><span className="plB" style={{ fontSize:13, color:"#555", minWidth:100 }}>Updated:</span><span className="plB" style={{ fontSize:13, color:"#EDEDED" }}>{new Date(found.updatedAt).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" })}</span></div>}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      </section>
+
       {/* FOOTER */}
       <footer style={{ borderTop:"1px solid rgba(255,255,255,.04)", padding:"36px 6%", display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:16 }}>
         <div>
@@ -704,6 +734,48 @@ export default function Home() {
           <button onClick={() => setScreen("admin")} style={{ background:"none", border:"none", color:"#222", fontSize:11, cursor:"pointer", fontFamily:"'Outfit',sans-serif", letterSpacing:1 }}>ADMIN</button>
         </div>
       </footer>
+
+      {/* CHECKOUT MODAL */}
+      {checkoutProduct && (
+        <div style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.85)", zIndex:9999, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }} onClick={() => setCheckoutProduct(null)}>
+          <div style={{ background:"#141414", border:"1px solid rgba(255,107,26,.25)", borderRadius:20, padding:"36px 32px", maxWidth:480, width:"100%", position:"relative" }} onClick={e => e.stopPropagation()}>
+            <div className="plD" style={{ fontSize:10, color:"#FF6B1A", letterSpacing:4, marginBottom:10 }}>CHECKOUT</div>
+            <h3 className="plB" style={{ fontSize:22, color:"#EDEDED", fontWeight:800, marginBottom:6 }}>Complete Your Order</h3>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", background:"rgba(255,107,26,.06)", border:"1px solid rgba(255,107,26,.12)", borderRadius:10, padding:"12px 16px", marginBottom:22, marginTop:16 }}>
+              <span className="plB" style={{ fontSize:15, color:"#EDEDED" }}>{checkoutProduct.title || checkoutProduct.name}</span>
+              <span className="plS" style={{ fontSize:18, color:"#FF6B1A", fontWeight:800 }}>{rushOrder ? `₹${Math.round(parsePrice(checkoutProduct.price) * 1.5)}` : checkoutProduct.price}</span>
+            </div>
+            {rushOrder && <div className="plB" style={{ fontSize:12, color:"#FFB800", marginBottom:16 }}>🚀 Rush Order — 50% surcharge applied</div>}
+            <div style={{ display:"grid", gap:12, marginBottom:22 }}>
+              <input className="plInp" placeholder="Your Name *" value={buyerName} onChange={e => setBuyerName(e.target.value)} />
+              <input className="plInp" placeholder="Phone Number *" value={buyerPhone} onChange={e => setBuyerPhone(e.target.value)} type="tel" />
+              <textarea className="plInp" placeholder="Delivery Address *" value={buyerAddress} onChange={e => setBuyerAddress(e.target.value)} style={{ minHeight:70, resize:"vertical" }} />
+              <input className="plInp" placeholder="Pincode (optional)" value={buyerPincode} onChange={e => setBuyerPincode(e.target.value)} />
+            </div>
+            <div style={{ display:"flex", gap:12 }}>
+              <button className="plBtn" onClick={confirmCheckout} style={{ flex:1, justifyContent:"center", padding:"13px 20px" }}>💳 Confirm & Pay</button>
+              <button className="plGhost" onClick={() => setCheckoutProduct(null)} style={{ padding:"13px 20px" }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ORDER SUCCESS MODAL */}
+      {orderSuccess && (
+        <div style={{ position:"fixed", top:0, left:0, right:0, bottom:0, background:"rgba(0,0,0,0.85)", zIndex:9999, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }} onClick={() => setOrderSuccess(null)}>
+          <div style={{ background:"#141414", border:"1px solid rgba(80,220,120,.3)", borderRadius:20, padding:"44px 36px", maxWidth:440, width:"100%", textAlign:"center" }} onClick={e => e.stopPropagation()}>
+            <div style={{ fontSize:64, marginBottom:16 }}>✅</div>
+            <h3 className="plB" style={{ fontSize:24, color:"#4DC878", fontWeight:800, marginBottom:12 }}>Order Placed Successfully!</h3>
+            <div style={{ background:"rgba(80,220,120,.08)", border:"1px solid rgba(80,220,120,.2)", borderRadius:12, padding:"16px 20px", marginBottom:18 }}>
+              <div className="plB" style={{ fontSize:11, color:"#777", textTransform:"uppercase", letterSpacing:1, marginBottom:6 }}>Your Order ID</div>
+              <div className="plS" style={{ fontSize:26, color:"#4DC878", fontWeight:800, letterSpacing:1 }}>{orderSuccess.orderId}</div>
+            </div>
+            <p className="plB" style={{ fontSize:14, color:"#888", lineHeight:1.8, marginBottom:8 }}>Save this Order ID. You can track your order status below.</p>
+            <p className="plB" style={{ fontSize:12, color:"#555", marginBottom:24 }}>Payment ID: {orderSuccess.paymentId}</p>
+            <button className="plBtn" onClick={() => { setOrderSuccess(null); scroll("tracking"); }} style={{ width:"100%", justifyContent:"center", padding:14 }}>Done — Track My Order</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -727,13 +799,13 @@ export default function Home() {
             <input type="password" className="plInp" placeholder="Password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === "Enter" && login()} style={{ marginBottom:14, textAlign:"center" }} />
             {pwErr && <p className="plB" style={{ fontSize:12, color:"#FF4444", marginBottom:12 }}>Incorrect password. Try again.</p>}
             <button className="plBtn" onClick={login} style={{ width:"100%", justifyContent:"center", padding:13 }}>Unlock Panel</button>
-            <p className="plB" style={{ fontSize:11, color:"#333", marginTop:24, lineHeight:2 }}>Default: <code style={{ color:"#555", fontSize:12 }}>printlab2024</code><br/><span style={{ color:"#222" }}>Also accessible: click logo 5× from site</span></p>
+            <p className="plB" style={{ fontSize:11, color:"#333", marginTop:24, lineHeight:2 }}>Contact the administrator for access credentials.</p>
           </div>
         </div>
       ) : (
         <div style={{ maxWidth:1200, margin:"0 auto", padding:"40px 24px" }}>
           <div style={{ display:"flex", gap:16, marginBottom:40, flexWrap:"wrap" }}>
-            {[{ ic:"🖼", v:prints.length, l:"Gallery Prints" },{ ic:"🛒", v:products.length, l:"Products" },{ ic:"📦", v:CATS.length, l:"Categories" }].map(s => (
+            {[{ ic:"🖼", v:galleryPrints.length, l:"Gallery Prints" },{ ic:"🛒", v:officialProducts.length, l:"Products" },{ ic:"📦", v:CATS.length, l:"Categories" }].map(s => (
               <div key={s.l} style={{ background:"#141414", border:"1px solid rgba(255,107,26,.1)", borderRadius:12, padding:"20px 28px", flex:"1 1 130px" }}>
                 <div style={{ fontSize:22, marginBottom:8 }}>{s.ic}</div>
                 <div className="plS" style={{ fontSize:34, color:"#FF6B1A", fontWeight:800 }}>{s.v}</div>
@@ -746,11 +818,11 @@ export default function Home() {
             <div style={{ background:"#141414", border:"1px solid rgba(255,107,26,.12)", borderRadius:16, padding:"26px" }}>
               <div className="plD" style={{ fontSize:12, color:"#EDEDED", letterSpacing:2, marginBottom:22 }}>WEBSITE SETTINGS</div>
               <div style={{ display:"grid", gap:14 }}>
-                <input className="plInp" placeholder="WhatsApp number with country code" value={settings.whatsapp} onChange={e => saveSettings({ whatsapp:e.target.value })} />
-                <input className="plInp" placeholder="Hero label" value={settings.heroLabel} onChange={e => saveSettings({ heroLabel:e.target.value })} />
-                <textarea className="plInp" placeholder="Hero title, use line breaks" value={settings.heroTitle} onChange={e => saveSettings({ heroTitle:e.target.value })} style={{ minHeight:82, resize:"vertical" }} />
-                <textarea className="plInp" placeholder="Hero copy" value={settings.heroCopy} onChange={e => saveSettings({ heroCopy:e.target.value })} style={{ minHeight:96, resize:"vertical" }} />
-                <textarea className="plInp" placeholder="Custom request note" value={settings.quoteNote} onChange={e => saveSettings({ quoteNote:e.target.value })} style={{ minHeight:82, resize:"vertical" }} />
+                <input className="plInp" placeholder="WhatsApp number with country code" value={appSettings.whatsapp} onChange={e => saveSettings({ whatsapp:e.target.value })} />
+                <input className="plInp" placeholder="Hero label" value={appSettings.heroLabel} onChange={e => saveSettings({ heroLabel:e.target.value })} />
+                <textarea className="plInp" placeholder="Hero title, use line breaks" value={appSettings.heroTitle} onChange={e => saveSettings({ heroTitle:e.target.value })} style={{ minHeight:82, resize:"vertical" }} />
+                <textarea className="plInp" placeholder="Hero copy" value={appSettings.heroCopy} onChange={e => saveSettings({ heroCopy:e.target.value })} style={{ minHeight:96, resize:"vertical" }} />
+                <textarea className="plInp" placeholder="Custom request note" value={appSettings.quoteNote} onChange={e => saveSettings({ quoteNote:e.target.value })} style={{ minHeight:82, resize:"vertical" }} />
               </div>
             </div>
             <div style={{ background:"#141414", border:"1px solid rgba(255,107,26,.12)", borderRadius:16, padding:"26px" }}>
@@ -759,19 +831,19 @@ export default function Home() {
                 <button className="plGhost" onClick={() => saveProducts(DEFAULT_PRODUCTS)} style={{ padding:"8px 12px", fontSize:12 }}>Reset Copy</button>
               </div>
               <div style={{ display:"grid", gap:12, maxHeight:520, overflow:"auto", paddingRight:6 }}>
-                {products.map((p, i) => (
+                {officialProducts.map((p, i) => (
                   <div key={`${p.title}-${i}`} style={{ background:"#101010", border:"1px solid rgba(255,255,255,.07)", borderRadius:12, padding:14 }}>
                     <div style={{ display:"grid", gridTemplateColumns:"54px 1fr 110px 130px", gap:10, marginBottom:10 }}>
-                      <input className="plInp" value={p.e} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, e:e.target.value } : x))} />
-                      <input className="plInp" value={p.title} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, title:e.target.value } : x))} />
-                      <select className="plInp" value={p.t} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, t:Number(e.target.value) } : x))}>
+                      <input className="plInp" value={p.e} onChange={e => saveProducts(officialProducts.map((x, idx) => idx === i ? { ...x, e:e.target.value } : x))} />
+                      <input className="plInp" value={p.title} onChange={e => saveProducts(officialProducts.map((x, idx) => idx === i ? { ...x, title:e.target.value } : x))} />
+                      <select className="plInp" value={p.t} onChange={e => saveProducts(officialProducts.map((x, idx) => idx === i ? { ...x, t:Number(e.target.value) } : x))}>
                         <option value={1}>Tier 1</option><option value={2}>Tier 2</option><option value={3}>Tier 3</option><option value={4}>Tier 4</option>
                       </select>
-                      <input className="plInp" value={p.price} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, price:e.target.value } : x))} />
+                      <input className="plInp" value={p.price} onChange={e => saveProducts(officialProducts.map((x, idx) => idx === i ? { ...x, price:e.target.value } : x))} />
                     </div>
                     <div style={{ display:"grid", gridTemplateColumns:"1fr 150px", gap:10 }}>
-                      <textarea className="plInp" value={p.desc} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, desc:e.target.value } : x))} style={{ resize:"vertical", minHeight:62 }} />
-                      <input className="plInp" value={p.tag} onChange={e => saveProducts(products.map((x, idx) => idx === i ? { ...x, tag:e.target.value } : x))} />
+                      <textarea className="plInp" value={p.desc} onChange={e => saveProducts(officialProducts.map((x, idx) => idx === i ? { ...x, desc:e.target.value } : x))} style={{ resize:"vertical", minHeight:62 }} />
+                      <input className="plInp" value={p.tag} onChange={e => saveProducts(officialProducts.map((x, idx) => idx === i ? { ...x, tag:e.target.value } : x))} />
                     </div>
                   </div>
                 ))}
@@ -822,32 +894,24 @@ export default function Home() {
             {/* GALLERY GRID */}
             <div>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:20 }}>
-                <div className="plD" style={{ fontSize:12, color:"#EDEDED", letterSpacing:2 }}>GALLERY ({prints.length})</div>
-                {prints.length > 0 && (
+                <div className="plD" style={{ fontSize:12, color:"#EDEDED", letterSpacing:2 }}>GALLERY ({galleryPrints.length})</div>
+                {galleryPrints.length > 0 && (
                   <button onClick={() => { if (confirmClear) { save([]); setConfirmClear(false); } else { setConfirmClear(true); setTimeout(() => setConfirmClear(false), 3000); } }} style={{ background:"transparent", border:`1px solid ${confirmClear ? "#FF5050" : "rgba(255,60,60,.25)"}`, color:"#FF5050", padding:"6px 14px", borderRadius:6, fontSize:11, cursor:"pointer", fontFamily:"'Outfit',sans-serif", transition:"border-color .2s" }}>
                     {confirmClear ? "⚠️ Confirm Clear?" : "Clear All"}
                   </button>
                 )}
               </div>
-              {prints.length === 0 ? (
-                <div style={{ border:"1px dashed rgba(255,107,26,.12)", borderRadius:12, padding:"60px 20px", textAlign:"center" }}>
-                  <div style={{ fontSize:40, marginBottom:12 }}>📭</div>
-                  <div className="plB" style={{ fontSize:14, color:"#444" }}>No prints yet. Add your first one!</div>
-                </div>
-              ) : (
-                <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(155px,1fr))", gap:12 }}>
-                  {prints.map(p => (
-                    <div key={p.id} style={{ background:"#141414", border:"1px solid rgba(255,107,26,.08)", borderRadius:10, overflow:"hidden" }}>
-                      <img src={p.img} alt={p.name} style={{ width:"100%", aspectRatio:"1", objectFit:"cover", display:"block" }} onError={e => { e.target.src = ERR_IMG; }} />
-                      <div style={{ padding:"10px 12px" }}>
-                        <div className="plB" style={{ fontSize:12, fontWeight:600, color:"#EDEDED", marginBottom:4 }}>{p.name}</div>
-                        <span className="plB" style={{ background:"rgba(255,107,26,.08)", color:"#FF6B1A", padding:"2px 8px", borderRadius:100, fontSize:10, display:"inline-block", marginBottom:8 }}>{p.cat}</span>
-                        <button onClick={() => save(prints.filter(x => x.id !== p.id))} style={{ display:"block", width:"100%", background:"rgba(255,50,50,.06)", border:"1px solid rgba(255,50,50,.18)", color:"#FF5050", padding:6, borderRadius:6, fontSize:11, cursor:"pointer", fontFamily:"'Outfit',sans-serif" }}>🗑 Delete</button>
-                      </div>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))", gap:14 }}>
+                {galleryPrints.map(p => (
+                  <div key={p.id} className="plPC">
+                    <img src={p.img} alt={p.name} onError={e => { e.target.src = ERR_IMG; }} />
+                    <div className="plPCI">
+                      <div className="plB" style={{ fontSize:13, fontWeight:600, color:"#EDEDED", marginBottom:5 }}>{p.name}</div>
+                      <span className="plB" style={{ background:"rgba(255,107,26,.2)", color:"#FF6B1A", padding:"2px 9px", borderRadius:100, fontSize:10 }}>{p.cat}</span>
                     </div>
-                  ))}
-                </div>
-              )}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
