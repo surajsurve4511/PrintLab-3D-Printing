@@ -235,7 +235,11 @@ export default function Home() {
     if (mp.approvalStatus && mp.approvalStatus !== "approved") return false;
     return true;
   });
-  const allProducts = [...(officialProducts || []), ...validMarketplaceProducts.map(mp => ({ t:1, e:"🛒", title: mp.name, desc: "Marketplace Item", price: "₹" + mp.price, tag: "Seller Product", image: mp.image, sellerId: mp.sellerId, id: mp.id }))];
+  const officialWithImages = (officialProducts || []).map((p, idx) => ({
+    ...p,
+    image: p.image || getTier4Image(idx)
+  }));
+  const allProducts = [...officialWithImages, ...validMarketplaceProducts.map(mp => ({ t:1, e:"🛒", title: mp.name, desc: "Marketplace Item", price: "₹" + mp.price, tag: "Seller Product", image: mp.image, sellerId: mp.sellerId, id: mp.id }))];
   const cats = Array.from(new Set(allProducts.map(p => p.tag)));
   const visibleProducts = shopModeState === "all" ? allProducts : allProducts.filter(p => p.tag === shopModeState);
 
@@ -402,7 +406,7 @@ export default function Home() {
         <div className="plProductGrid">
           {visibleProducts.map((p, i) => (
             <div key={p.title || p.id} className="plCard">
-              <div className="plProductImage" style={{ background: p.image ? `url(${p.image})` : "#222", backgroundSize: "cover", backgroundPosition: "center" }} />
+              <div className="plProductImage" style={p.image ? { backgroundImage: `url(${p.image})`, backgroundSize: "cover", backgroundPosition: "center" } : { backgroundPosition: imgPos(i) }} />
               <div style={{ display:"flex", justifyContent:"space-between", gap:12, alignItems:"flex-start", marginBottom:14 }}>
                 <span className="plB" style={{ background:"rgba(255,107,26,0.1)", color:"#FF6B1A", border:"1px solid rgba(255,107,26,0.2)", padding:"4px 10px", borderRadius:100, fontSize:11, whiteSpace:"nowrap" }}>{p.tag}</span>
               </div>
