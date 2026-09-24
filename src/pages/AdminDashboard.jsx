@@ -29,7 +29,7 @@ export default function AdminDashboard() {
   // Import ref
   const importRef = useRef(null);
 
-  const ADMIN_PASS = import.meta.env.VITE_ADMIN_PASS || "printlab2024";
+  const ADMIN_PASS = import.meta.env.VITE_ADMIN_PASS || "";
 
   if (!user || user.role !== "admin") {
     return (

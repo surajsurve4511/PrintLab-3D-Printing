@@ -18,7 +18,8 @@ const storage = {
 // Simple hash for PINs (not cryptographic, but much better than plain text)
 const hashPin = async (pin) => {
   const encoder = new TextEncoder();
-  const data = encoder.encode(pin + "_printlab_salt_2024");
+  const salt = import.meta.env.VITE_PIN_SALT || "";
+  const data = encoder.encode(pin + salt);
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");

@@ -93,7 +93,7 @@ export default function SellerDashboard() {
 
   const handleRenew = () => {
     const options = {
-      key: import.meta.env.VITE_RAZORPAY_KEY || "rzp_test_T5QwHW4MXbBHhB",
+      key: import.meta.env.VITE_RAZORPAY_KEY || "",
       amount: 499 * 100,
       currency: "INR",
       name: "PrintLab Pune",

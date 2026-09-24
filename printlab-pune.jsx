@@ -12,8 +12,8 @@ import replacementImg from "./src/assets/replacement-parts.png";
 import bundleImg from "./src/assets/bundle-packs.png";
 
 const WA = "919766966511";
-const ADMIN_PASS = import.meta.env.VITE_ADMIN_PASS || "printlab2024";
-const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY || "rzp_test_T5QwHW4MXbBHhB";
+const ADMIN_PASS = import.meta.env.VITE_ADMIN_PASS || "";
+const RAZORPAY_KEY = import.meta.env.VITE_RAZORPAY_KEY || "";
 const CATS = ["AI Photo Figures","Anime & Manga","Pet Statues","Meme Figures","Cricket / Sports","Festival & Religious","Wedding Keepsakes","Gaming Merch","Creator Props","Corporate Gifting","Home Décor","Education & STEM","Kitchen Organization","Bathroom Accessories","Home Organization","Functional Items","Modular Storage","Replacement Parts"];
 
 const DEFAULT_PRODUCTS = [
