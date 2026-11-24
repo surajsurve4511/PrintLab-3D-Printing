@@ -76,7 +76,7 @@ These are directly supported by project files:
 - ✅ Custom quote request form with category, size, deadline, idea fields
 - ✅ Rush order option with 50% surcharge
 - ✅ Razorpay payment integration (test key configured: `rzp_test_T5QwHW4MXbBHh`)
-- ✅ Admin dashboard with password protection (`printlab2024` default password)
+- ✅ Admin dashboard with password protection (strong password set via `VITE_ADMIN_PASS`)
 - ✅ Admin can manage: WhatsApp number, hero text, product catalog, gallery
 - ✅ Order tracking by Order ID
 - ✅ Gallery of printed items (admin-uploaded)
@@ -220,7 +220,7 @@ The pricing engine factors in:
 
 ## ADMIN WORKFLOW
 
-- Admin password: `printlab2024` (default, changeable)
+- Admin password: strong — set via `VITE_ADMIN_PASS` in `.env` (rotate before client handover; default in code is empty until env is set)
 - Manage WhatsApp number
 - Edit hero text (label, title, copy)
 - Manage product catalog (add/edit/delete products, set tier, price, category, tag)
@@ -361,7 +361,7 @@ These are hypotheses only, not claims. The commercial model is selling/licensing
 10. Are there any live customers or testimonials?
 11. Is the Playwright test suite currently passing?
 12. What is the current state of the gallery — any real photos uploaded?
-13. Is the admin password still `printlab2024` or has it been changed?
+13. Is the admin password still the old default or rotated? (Strong `VITE_ADMIN_PASS` is set; change per deal.)
 
 ---
 

@@ -64,7 +64,7 @@ test.describe('Marketplace & Home Page Flows', () => {
     await homePage.goto();
 
     // Login
-    await homePage.adminLogin('printlab2024');
+    await homePage.adminLogin('JHkFn7NPVaGydwxnt0g5r4sr');
 
     // Verify Admin Dashboard is visible
     await expect(page.getByText('WEBSITE SETTINGS')).toBeVisible();

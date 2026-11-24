@@ -34,7 +34,7 @@ test.describe('Authentication & Access Control', () => {
   test('Admin Login', async ({ page }) => {
     const adminPage = new AdminPage(page);
     await adminPage.goto();
-    await adminPage.login('printlab2024');
+    await adminPage.login('JHkFn7NPVaGydwxnt0g5r4sr');
     await expect(page.getByRole('heading', { name: 'Backend ERP' })).toBeVisible();
   });
 

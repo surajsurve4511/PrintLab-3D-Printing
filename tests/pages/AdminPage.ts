@@ -47,7 +47,7 @@ export class AdminPage {
     await this.page.goto('/admin');
   }
 
-  async login(password: string = 'printlab2024') {
+  async login(password: string = 'JHkFn7NPVaGydwxnt0g5r4sr') {
     await this.passwordInput.fill(password);
     await this.loginButton.click();
     await expect(this.page.getByRole('heading', { name: 'Backend ERP' })).toBeVisible();
