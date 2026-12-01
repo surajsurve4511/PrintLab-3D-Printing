@@ -1,6 +1,16 @@
-# 🖨️ PrintLab Pune — On-Demand 3D Printing E-Commerce & Fabrication Platform
+# 🖨️ PrintLab Pune — Free Open-Source 3D Printing E-Commerce & Volumetric Quote Platform
 
-> Modern web platform and instant manufacturing pipeline connecting creators and consumers with custom 3D printing fabrication, real-time pricing calculation, and automated payment gateways.
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+[![Stack: React 19 + Vite + Tailwind](https://img.shields.io/badge/Stack-React%2019%20%7C%20Vite%20%7C%20Tailwind-blue.svg)](src/)
+[![E2E: Playwright](https://img.shields.io/badge/E2E-Playwright-green.svg)](playwright.config.js)
+
+![PrintLab Pune Architecture](docs/architecture.png)
+
+> Modern, **free, open-source web platform and instant manufacturing pipeline** connecting creators and consumers with custom 3D printing fabrication, real-time volumetric pricing (PLA, PETG, ABS, TPU, Resin), maker admin ERP, and Razorpay checkout.
+
+- **License:** `AGPL-3.0-or-later` ([LICENSE](LICENSE)) | **Cite:** [CITATION.cff](CITATION.cff) | **Contribute:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Commercial Licensing:** Contact **Suraj Prakash Surve** (`@surajsurve4511` / [surajsurve4511.github.io](https://surajsurve4511.github.io))
+- **Tags:** `#3d-printing` `#ecommerce` `#volumetric-pricing` `#react` `#vite` `#razorpay` `#playwright` `#additive-manufacturing` `#open-source`
 
 ---
 
@@ -75,8 +85,8 @@
 ## 🚀 Installation & Quickstart
 
 ```bash
-# 1. Navigate to the project directory
-cd "/home/suraj/Suraj/MY_OS/3D Printing"
+git clone https://github.com/surajsurve4511/PrintLab-3D-Printing.git
+cd PrintLab-3D-Printing
 
 # 2. Install dependencies
 npm install

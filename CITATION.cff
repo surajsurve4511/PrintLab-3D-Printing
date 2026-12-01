@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use PrintLab-3D-Printing in your fabrication storefront or research, please cite it using the metadata below."
+title: "PrintLab Pune: Open-Source On-Demand 3D Printing E-Commerce & Volumetric Quote Platform"
+version: 0.1.0
+date-released: 2026-12-01
+authors:
+  - family-names: "Surve"
+    given-names: "Suraj Prakash"
+    alias: "surajsurve4511"
+repository-code: "https://github.com/surajsurve4511/PrintLab-3D-Printing"
+url: "https://github.com/surajsurve4511/PrintLab-3D-Printing"
+license: "AGPL-3.0-or-later"
+keywords:
+  - 3d-printing
+  - ecommerce
+  - volumetric-pricing
+  - react
+  - vite
+  - razorpay
+  - playwright
+  - additive-manufacturing
